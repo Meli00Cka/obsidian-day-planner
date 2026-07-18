@@ -52,12 +52,10 @@ export interface DayPlannerSettings {
   showNow: boolean;
   showNext: boolean;
   snapStepMinutes: number;
-  pluginVersion: string;
   showCompletedTasks: boolean;
   showSubtasksInTaskBlocks: boolean;
   icals: Array<IcalConfig>;
   colorOverrides: Array<ColorOverride>;
-  releaseNotes: boolean;
   taskStatusOnCreation: string;
   eventFormatOnCreation: (typeof eventFormats)[number];
   sortTasksInPlanAfterEdit: boolean;
@@ -91,12 +89,10 @@ export const defaultSettings: DayPlannerSettings = {
   showUnscheduledNestedTasks: true,
   showNow: true,
   showNext: true,
-  pluginVersion: "",
   showCompletedTasks: true,
   showSubtasksInTaskBlocks: true,
   icals: [],
   colorOverrides: [],
-  releaseNotes: true,
   taskStatusOnCreation: " ",
   eventFormatOnCreation: "task",
   sortTasksInPlanAfterEdit: false,

@@ -1,0 +1,281 @@
+diff --git a/esbuild.config.mjs b/esbuild.config.mjs
+index e655f3f..3d92454 100644
+--- a/esbuild.config.mjs
++++ b/esbuild.config.mjs
+@@ -4,8 +4,6 @@ import builtins from "builtin-modules";
+ import esbuildSvelte from "esbuild-svelte";
+ import {sveltePreprocess} from "svelte-preprocess";
+ import { sassPlugin } from "esbuild-sass-plugin";
+-import { replace } from "esbuild-plugin-replace";
+-import fs from "node:fs";
+ 
+ const banner =
+   `/*
+@@ -51,11 +49,6 @@ const context = await esbuild.context({
+       preprocess: sveltePreprocess(),
+       include: /\.svelte(\.ts)?$/,
+     }),
+-    replace({
+-      include: /release-notes-modal\.ts|main\.ts/,
+-      changelogMd: JSON.stringify(fs.readFileSync("./CHANGELOG.md", "utf-8")),
+-      currentPluginVersion: JSON.stringify(JSON.parse(fs.readFileSync("./package.json", "utf-8")).version)
+-    })
+   ]
+ });
+ 
+diff --git a/src/constants.ts b/src/constants.ts
+index daf3fb3..f54f80a 100644
+--- a/src/constants.ts
++++ b/src/constants.ts
+@@ -1,6 +1,5 @@
+ export const viewTypeTimeline = "planner-timeline";
+ export const viewTypeMultiDay = "planner-weekly";
+-export const viewTypeReleaseNotes = "planner-release-notes";
+ export const viewTypeTimeTracker = "planner-time-tracker";
+ 
+ export const obsidianContextKey = "obsidianContext";
+diff --git a/src/main.ts b/src/main.ts
+index 96fb75d..6aef329 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -4,7 +4,6 @@ import { isNotVoid } from "typed-assert";
+ 
+ import {
+   obsidianContextKey,
+-  viewTypeReleaseNotes,
+   viewTypeTimeline,
+   viewTypeMultiDay,
+   viewTypeTimeTracker,
+@@ -71,7 +70,6 @@ import { mountStatusBarWidget } from "./ui/hooks/use-status-bar-widget";
+ import { useTasks } from "./ui/hooks/use-tasks";
+ import { useVisibleDays } from "./ui/hooks/use-visible-days";
+ import MultiDayView from "./ui/multi-day-view";
+-import { DayPlannerReleaseNotesView } from "./ui/release-notes";
+ import { DayPlannerSettingsTab } from "./ui/settings-tab";
+ import TimeTrackerView from "./ui/time-tracker-view";
+ import TimelineView from "./ui/timeline-view";
+@@ -190,8 +188,6 @@ export default class DayPlanner extends Plugin {
+     this.addRibbonIcons();
+     this.addSettingTab(new DayPlannerSettingsTab(this, this.settingsStore));
+ 
+-    await this.handleNewPluginVersion();
+-
+     this.app.workspace.onLayoutReady(async () => {
+       await this.initLeafSilently(viewTypeTimeline);
+       await this.initLeafSilently(viewTypeTimeTracker);
+@@ -280,23 +276,6 @@ export default class DayPlanner extends Plugin {
+   initTimeTrackerLeaf = async () =>
+     this.initRightPanelLeaf(viewTypeTimeTracker);
+ 
+-  private async handleNewPluginVersion() {
+-    if (this.settings().pluginVersion === currentPluginVersion) {
+-      return;
+-    }
+-
+-    this.settingsStore.update((previous) => ({
+-      ...previous,
+-      pluginVersion: currentPluginVersion,
+-    }));
+-
+-    if (this.settings().releaseNotes) {
+-      this.app.workspace.onLayoutReady(async () => {
+-        await this.showReleaseNotes();
+-      });
+-    }
+-  }
+-
+   private registerCommands() {
+     this.addCommand({
+       id: "show-day-planner-timeline",
+@@ -445,13 +424,6 @@ export default class DayPlanner extends Plugin {
+     await this.app.workspace.detachLeavesOfType(type);
+   }
+ 
+-  private showReleaseNotes = async () => {
+-    await this.app.workspace.getLeaf("tab").setViewState({
+-      type: viewTypeReleaseNotes,
+-      active: true,
+-    });
+-  };
+-
+   private registerViews(props: {
+     store: AppStore;
+     dispatch: AppDispatch;
+@@ -667,11 +639,6 @@ export default class DayPlanner extends Plugin {
+         ),
+     );
+ 
+-    this.registerView(
+-      viewTypeReleaseNotes,
+-      (leaf: WorkspaceLeaf) => new DayPlannerReleaseNotesView(leaf),
+-    );
+-
+     this.registerView(
+       viewTypeTimeTracker,
+       (leaf: WorkspaceLeaf) => new TimeTrackerView(leaf, componentContext),
+diff --git a/src/settings.ts b/src/settings.ts
+index 596f2dd..e9557f5 100644
+--- a/src/settings.ts
++++ b/src/settings.ts
+@@ -52,12 +52,10 @@ export interface DayPlannerSettings {
+   showNow: boolean;
+   showNext: boolean;
+   snapStepMinutes: number;
+-  pluginVersion: string;
+   showCompletedTasks: boolean;
+   showSubtasksInTaskBlocks: boolean;
+   icals: Array<IcalConfig>;
+   colorOverrides: Array<ColorOverride>;
+-  releaseNotes: boolean;
+   taskStatusOnCreation: string;
+   eventFormatOnCreation: (typeof eventFormats)[number];
+   sortTasksInPlanAfterEdit: boolean;
+@@ -91,12 +89,10 @@ export const defaultSettings: DayPlannerSettings = {
+   showUnscheduledNestedTasks: true,
+   showNow: true,
+   showNext: true,
+-  pluginVersion: "",
+   showCompletedTasks: true,
+   showSubtasksInTaskBlocks: true,
+   icals: [],
+   colorOverrides: [],
+-  releaseNotes: true,
+   taskStatusOnCreation: " ",
+   eventFormatOnCreation: "task",
+   sortTasksInPlanAfterEdit: false,
+diff --git a/src/styles.scss b/src/styles.scss
+index cb28c09..37fab39 100644
+--- a/src/styles.scss
++++ b/src/styles.scss
+@@ -204,25 +204,12 @@
+   left: 0;
+ }
+ 
+-.planner-release-notes-modal {
+-  .modal-content {
+-    height: 100%;
+-    overflow: auto;
+-  }
+-}
+-
+ .planner-modal-buttons {
+   display: flex;
+   justify-content: flex-end;
+   gap: var(--size-4-2);
+ }
+ 
+-.planner-release-notes-container {
+-  max-width: var(--file-line-width);
+-  margin-left: auto;
+-  margin-right: auto;
+-}
+-
+ .undo-timeout-bar {
+   position: absolute;
+   bottom: 0;
+diff --git a/src/types.ts b/src/types.ts
+index 8d3833a..89375a1 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -85,9 +85,6 @@ declare global {
+   /**
+    * Placeholders expanded at build-time
+    */
+-  const currentPluginVersion: string;
+-  const changelogMd: string;
+-  const supportBanner: string;
+   const envMode: "development" | "production";
+ }
+ 
+diff --git a/src/ui/release-notes.ts b/src/ui/release-notes.ts
+deleted file mode 100644
+index b2d8e99..0000000
+--- a/src/ui/release-notes.ts
++++ /dev/null
+@@ -1,30 +0,0 @@
+-import { ItemView, MarkdownPreviewView } from "obsidian";
+-
+-import { viewTypeReleaseNotes } from "../constants";
+-
+-export class DayPlannerReleaseNotesView extends ItemView {
+-  getViewType() {
+-    return viewTypeReleaseNotes;
+-  }
+-
+-  getDisplayText() {
+-    return `Day Planner Release ${currentPluginVersion}`;
+-  }
+-
+-  async onOpen() {
+-    this.contentEl.addClass("release-notes-view");
+-
+-    // This is copied from Obsidian, to preserve similarity with Obsidian's release notes
+-    const container = this.contentEl
+-      .createDiv({ cls: "cm-scroller is-readable-line-width" })
+-      .createDiv({ cls: "markdown-preview-view markdown-rendered" });
+-
+-    await MarkdownPreviewView.render(
+-      this.app,
+-      supportBanner + changelogMd,
+-      container,
+-      "/",
+-      this,
+-    );
+-  }
+-}
+diff --git a/src/ui/settings-tab.ts b/src/ui/settings-tab.ts
+index f936b35..acb529e 100644
+--- a/src/ui/settings-tab.ts
++++ b/src/ui/settings-tab.ts
+@@ -43,15 +43,6 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
+     });
+ 
+     const generalGroup = new SettingGroup(containerEl)
+-      .addSetting((setting) =>
+-        setting.setName("Show release notes after update").addToggle((toggle) =>
+-          toggle
+-            .setValue(this.plugin.settings().releaseNotes)
+-            .onChange((value: boolean) => {
+-              this.update({ releaseNotes: value });
+-            }),
+-        ),
+-      )
+       .addSetting((setting) =>
+         setting
+           .setName("Task Notification")
+diff --git a/vite.config.mts b/vite.config.mts
+index 3b4c1ae..39037e5 100644
+--- a/vite.config.mts
++++ b/vite.config.mts
+@@ -4,7 +4,6 @@ import { svelte } from "@sveltejs/vite-plugin-svelte";
+ import { defineConfig } from "vite";
+ import { isNotVoid } from "typed-assert";
+ import replace from "vite-plugin-filter-replace";
+-import fs from "node:fs";
+ 
+ export default defineConfig((env) => ({
+   define: {
+@@ -20,22 +19,8 @@ export default defineConfig((env) => ({
+   plugins: [
+     replace([
+       {
+-        filter: /release-notes\.ts|main\.ts|README\.md|CHANGELOG\.md/,
++        filter: /main\.ts/,
+         replace: [
+-          {
+-            from: "changelogMd",
+-            to: JSON.stringify(fs.readFileSync("./CHANGELOG.md", "utf-8")),
+-          },
+-          {
+-            from: "currentPluginVersion",
+-            to: JSON.stringify(
+-              JSON.parse(fs.readFileSync("./package.json", "utf-8")).version,
+-            ),
+-          },
+-          {
+-            from: "supportBanner",
+-            to: JSON.stringify(fs.readFileSync("./support-banner.md", "utf-8")),
+-          },
+           {
+             from: "envMode",
+             to: JSON.stringify(env.mode),

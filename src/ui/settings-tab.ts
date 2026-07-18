@@ -44,15 +44,6 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
 
     const generalGroup = new SettingGroup(containerEl)
       .addSetting((setting) =>
-        setting.setName("Show release notes after update").addToggle((toggle) =>
-          toggle
-            .setValue(this.plugin.settings().releaseNotes)
-            .onChange((value: boolean) => {
-              this.update({ releaseNotes: value });
-            }),
-        ),
-      )
-      .addSetting((setting) =>
         setting
           .setName("Task Notification")
           .setDesc("Display a notification when a new task is started")

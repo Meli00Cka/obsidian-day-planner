@@ -4,7 +4,6 @@ import { isNotVoid } from "typed-assert";
 
 import {
   obsidianContextKey,
-  viewTypeReleaseNotes,
   viewTypeTimeline,
   viewTypeMultiDay,
   viewTypeTimeTracker,
@@ -71,7 +70,6 @@ import { mountStatusBarWidget } from "./ui/hooks/use-status-bar-widget";
 import { useTasks } from "./ui/hooks/use-tasks";
 import { useVisibleDays } from "./ui/hooks/use-visible-days";
 import MultiDayView from "./ui/multi-day-view";
-import { DayPlannerReleaseNotesView } from "./ui/release-notes";
 import { DayPlannerSettingsTab } from "./ui/settings-tab";
 import TimeTrackerView from "./ui/time-tracker-view";
 import TimelineView from "./ui/timeline-view";
@@ -190,8 +188,6 @@ export default class DayPlanner extends Plugin {
     this.addRibbonIcons();
     this.addSettingTab(new DayPlannerSettingsTab(this, this.settingsStore));
 
-    await this.handleNewPluginVersion();
-
     this.app.workspace.onLayoutReady(async () => {
       await this.initLeafSilently(viewTypeTimeline);
       await this.initLeafSilently(viewTypeTimeTracker);
@@ -279,23 +275,6 @@ export default class DayPlanner extends Plugin {
 
   initTimeTrackerLeaf = async () =>
     this.initRightPanelLeaf(viewTypeTimeTracker);
-
-  private async handleNewPluginVersion() {
-    if (this.settings().pluginVersion === currentPluginVersion) {
-      return;
-    }
-
-    this.settingsStore.update((previous) => ({
-      ...previous,
-      pluginVersion: currentPluginVersion,
-    }));
-
-    if (this.settings().releaseNotes) {
-      this.app.workspace.onLayoutReady(async () => {
-        await this.showReleaseNotes();
-      });
-    }
-  }
 
   private registerCommands() {
     this.addCommand({
@@ -444,13 +423,6 @@ export default class DayPlanner extends Plugin {
     // - or the tabs get hidden
     await this.app.workspace.detachLeavesOfType(type);
   }
-
-  private showReleaseNotes = async () => {
-    await this.app.workspace.getLeaf("tab").setViewState({
-      type: viewTypeReleaseNotes,
-      active: true,
-    });
-  };
 
   private registerViews(props: {
     store: AppStore;
@@ -665,11 +637,6 @@ export default class DayPlanner extends Plugin {
           componentContext,
           dateRanges,
         ),
-    );
-
-    this.registerView(
-      viewTypeReleaseNotes,
-      (leaf: WorkspaceLeaf) => new DayPlannerReleaseNotesView(leaf),
     );
 
     this.registerView(

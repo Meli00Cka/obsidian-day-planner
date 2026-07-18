@@ -85,9 +85,6 @@ declare global {
   /**
    * Placeholders expanded at build-time
    */
-  const currentPluginVersion: string;
-  const changelogMd: string;
-  const supportBanner: string;
   const envMode: "development" | "production";
 }
 

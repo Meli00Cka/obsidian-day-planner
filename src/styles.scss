@@ -204,23 +204,10 @@
   left: 0;
 }
 
-.planner-release-notes-modal {
-  .modal-content {
-    height: 100%;
-    overflow: auto;
-  }
-}
-
 .planner-modal-buttons {
   display: flex;
   justify-content: flex-end;
   gap: var(--size-4-2);
-}
-
-.planner-release-notes-container {
-  max-width: var(--file-line-width);
-  margin-left: auto;
-  margin-right: auto;
 }
 
 .undo-timeout-bar {
