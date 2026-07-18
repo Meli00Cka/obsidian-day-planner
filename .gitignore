@@ -17,3 +17,4 @@ TODO.md
 data.json
 .env
 .claude
+*.patch
