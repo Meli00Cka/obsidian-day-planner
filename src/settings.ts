@@ -30,8 +30,6 @@ export interface DayPlannerSettings {
   progressIndicator: "mini-timeline" | "pie" | "bar" | "none";
   showTaskNotification: boolean;
   zoomLevel: number;
-  timelineIcon: string;
-  endLabel: string;
   startHour: number;
   timelineDateFormat: string;
   centerNeedle: boolean;
@@ -45,9 +43,7 @@ export interface DayPlannerSettings {
   extendDurationUntilNext: boolean;
   defaultDurationMinutes: number;
   minimalDurationMinutes: number;
-  showTimestampInTaskBlock: boolean;
   showUncheduledTasks: boolean;
-  showUnscheduledNestedTasks: boolean;
   showTimelineInSidebar: boolean;
   showNow: boolean;
   showNext: boolean;
@@ -69,8 +65,6 @@ export const defaultSettings: DayPlannerSettings = {
   progressIndicator: "mini-timeline",
   showTaskNotification: false,
   zoomLevel: 2,
-  timelineIcon: "calendar-with-checkmark",
-  endLabel: "All done",
   startHour: 6,
   timelineDateFormat: defaultDayFormat,
   centerNeedle: false,
@@ -84,9 +78,7 @@ export const defaultSettings: DayPlannerSettings = {
   extendDurationUntilNext: false,
   defaultDurationMinutes: 30,
   minimalDurationMinutes: 10,
-  showTimestampInTaskBlock: false,
   showUncheduledTasks: true,
-  showUnscheduledNestedTasks: true,
   showNow: true,
   showNext: true,
   showCompletedTasks: true,

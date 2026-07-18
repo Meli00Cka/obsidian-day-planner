@@ -4,7 +4,6 @@ import { type Component, mount, unmount } from "svelte";
 import type { Writable } from "svelte/store";
 import { isOneOf } from "typed-assert";
 
-import { icons } from "../constants";
 import type DayPlanner from "../main";
 import {
   type DayPlannerSettings,
@@ -139,24 +138,6 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
     }
 
     generalGroup
-      .addSetting((setting) =>
-        setting
-          .setName("Timeline Icon")
-          .setDesc(
-            "The icon of the timeline pane. Reopen timeline pane or restart obsidian to see the change.",
-          )
-          .addDropdown((dropdown) => {
-            icons.forEach((icon) => dropdown.addOption(icon, icon));
-            return dropdown
-              .setValue(
-                this.plugin.settings().timelineIcon ??
-                  "calendar-with-checkmark",
-              )
-              .onChange((value: string) => {
-                this.update({ timelineIcon: value });
-              });
-          }),
-      )
       .addSetting((setting) =>
         setting
           .setName("Start Hour")
@@ -492,20 +473,6 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
               });
             }),
         ),
-      );
-
-    new SettingGroup(containerEl)
-      .setHeading("Task decoration")
-      .addSetting((setting) =>
-        setting
-          .setName("Show a timestamp next to task text in timeline")
-          .addToggle((component) => {
-            component
-              .setValue(this.plugin.settings().showTimestampInTaskBlock)
-              .onChange((value) => {
-                this.update({ showTimestampInTaskBlock: value });
-              });
-          }),
       );
 
     new SettingGroup(containerEl)

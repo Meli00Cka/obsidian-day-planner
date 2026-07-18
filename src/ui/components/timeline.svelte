@@ -118,7 +118,7 @@
         <PositionedTimeBlock {task}>
           <UnscheduledTimeBlock {task}>
             {#snippet bottomDecoration()}
-              {getBlockProps(task, settingsSignal.current)}
+              {getBlockProps(task)}
             {/snippet}
           </UnscheduledTimeBlock>
         </PositionedTimeBlock>
@@ -138,7 +138,7 @@
         <PositionedTimeBlock {task}>
           <LocalTimeBlock {task}>
             {#snippet bottomDecoration()}
-              {getBlockProps(task, settingsSignal.current)}
+              {getBlockProps(task)}
             {/snippet}
           </LocalTimeBlock>
         </PositionedTimeBlock>

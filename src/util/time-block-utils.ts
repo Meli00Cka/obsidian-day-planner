@@ -2,7 +2,7 @@ import { pipe } from "effect";
 import type { Moment } from "moment";
 import { get } from "svelte/store";
 
-import { bullet, defaultDayFormat, emDash } from "../constants";
+import { bullet, defaultDayFormat } from "../constants";
 import { settings } from "../global-store/settings";
 import { replaceOrPrependTimeRange } from "../parser/parser";
 import {
@@ -336,22 +336,8 @@ export function clamp<T extends WithDuration<TimeBlock>>(
   };
 }
 
-export function getBlockProps(
-  timeBlock: TimeBlock,
-  settings: DayPlannerSettings,
-) {
+export function getBlockProps(timeBlock: TimeBlock) {
   const result: string[] = [];
-
-  if (settings.showTimestampInTaskBlock && isWithDuration(timeBlock)) {
-    result.push(
-      createTimestamp(
-        getMinutesSinceMidnight(timeBlock.startTime),
-        timeBlock.durationMinutes,
-        settings.timestampFormat,
-        emDash,
-      ),
-    );
-  }
 
   if (isRemote(timeBlock)) {
     result.push(timeBlock.calendar.name);
