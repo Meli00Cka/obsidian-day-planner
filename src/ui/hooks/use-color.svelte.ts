@@ -1,16 +1,7 @@
-import chroma from "chroma-js";
-
-import { getObsidianContext } from "../../context/obsidian-context";
 import { currentTimeSignal } from "../../global-store/current-time";
 import type { TimeBlock } from "../../time-block-types";
-import { getTextColorWithEnoughContrast } from "../../util/color";
 import { getRelationToNow } from "../../util/moment";
 import * as t from "../../util/time-block-utils";
-import { getOneLineSummary } from "../../util/time-block-utils";
-
-interface UseColorProps {
-  task: TimeBlock;
-}
 
 export function useStylesForRelationToNow(task: TimeBlock) {
   const relationToNow = $derived.by(() => {
@@ -49,92 +40,6 @@ export function useStylesForRelationToNow(task: TimeBlock) {
     },
     get borderColor() {
       return borderColor;
-    },
-  };
-}
-
-export function useColoredTimeline(task: TimeBlock) {
-  const { settingsSignal } = getObsidianContext();
-
-  const colorScale = $derived.by(() => {
-    const { timelineStartColor, timelineEndColor } = settingsSignal.current;
-
-    return chroma.scale([timelineStartColor, timelineEndColor]).mode("lab");
-  });
-
-  const backgroundColor = $derived.by(() => {
-    const { timelineColored, startHour } = settingsSignal.current;
-
-    if (timelineColored) {
-      const scaleKey = (task.startTime.hour() - startHour) / (24 - startHour);
-
-      return colorScale(scaleKey).hex();
-    }
-
-    return "";
-  });
-
-  const properContrastColors = $derived.by(() => {
-    const { timelineColored } = settingsSignal.current;
-
-    return timelineColored && backgroundColor
-      ? getTextColorWithEnoughContrast(backgroundColor)
-      : {
-          normal: "inherit",
-          muted: "inherit",
-          faint: "inherit",
-        };
-  });
-
-  return {
-    get properContrastColors() {
-      return properContrastColors;
-    },
-    get backgroundColor() {
-      return backgroundColor;
-    },
-  };
-}
-
-export function useColorOverrides({ task }: UseColorProps) {
-  const { settingsSignal, isDarkMode } = getObsidianContext();
-
-  const colorOverride = $derived.by(() => {
-    const { colorOverrides } = settingsSignal.current;
-
-    return colorOverrides.find((override) =>
-      getOneLineSummary(task).includes(override.text),
-    );
-  });
-
-  const backgroundColor = $derived.by(() => {
-    if (colorOverride) {
-      return isDarkMode.current
-        ? colorOverride?.darkModeColor
-        : colorOverride?.color;
-    }
-
-    return "";
-  });
-
-  const properContrastColors = $derived.by(() => {
-    const { timelineColored } = settingsSignal.current;
-
-    return (timelineColored || colorOverride) && backgroundColor
-      ? getTextColorWithEnoughContrast(backgroundColor)
-      : {
-          normal: "inherit",
-          muted: "inherit",
-          faint: "inherit",
-        };
-  });
-
-  return {
-    get properContrastColors() {
-      return properContrastColors;
-    },
-    get backgroundColor() {
-      return backgroundColor;
     },
   };
 }

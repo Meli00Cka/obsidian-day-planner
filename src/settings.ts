@@ -1,5 +1,3 @@
-import type { HexString } from "obsidian";
-
 import { defaultDayFormat } from "./constants";
 
 export interface IcalConfig {
@@ -7,12 +5,6 @@ export interface IcalConfig {
   email?: string;
   url: string;
   color: string;
-}
-
-export interface ColorOverride {
-  text: string;
-  color: string;
-  darkModeColor: string;
 }
 
 export const eventFormats = ["task", "bullet"] as const;
@@ -35,9 +27,6 @@ export interface DayPlannerSettings {
   centerNeedle: boolean;
   plannerHeading: string;
   plannerHeadingLevel: number;
-  timelineColored: boolean;
-  timelineStartColor: HexString;
-  timelineEndColor: HexString;
   timestampFormat: string;
   hourFormat: string;
   extendDurationUntilNext: boolean;
@@ -51,7 +40,6 @@ export interface DayPlannerSettings {
   showCompletedTasks: boolean;
   showSubtasksInTaskBlocks: boolean;
   icals: Array<IcalConfig>;
-  colorOverrides: Array<ColorOverride>;
   taskStatusOnCreation: string;
   eventFormatOnCreation: (typeof eventFormats)[number];
   sortTasksInPlanAfterEdit: boolean;
@@ -70,9 +58,6 @@ export const defaultSettings: DayPlannerSettings = {
   centerNeedle: false,
   plannerHeading: "Day planner",
   plannerHeadingLevel: 1,
-  timelineColored: false,
-  timelineStartColor: "#006466",
-  timelineEndColor: "#4d194d",
   timestampFormat: "HH:mm",
   hourFormat: "H",
   extendDurationUntilNext: false,
@@ -84,7 +69,6 @@ export const defaultSettings: DayPlannerSettings = {
   showCompletedTasks: true,
   showSubtasksInTaskBlocks: true,
   icals: [],
-  colorOverrides: [],
   taskStatusOnCreation: " ",
   eventFormatOnCreation: "task",
   sortTasksInPlanAfterEdit: false,

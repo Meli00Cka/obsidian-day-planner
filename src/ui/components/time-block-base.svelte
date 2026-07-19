@@ -4,7 +4,6 @@
   import type { TimeBlock } from "../../time-block-types";
   import type { ActionArray } from "../actions/use-actions";
   import { useActions } from "../actions/use-actions";
-  import { useColorOverrides } from "../hooks/use-color.svelte";
 
   interface Props {
     children: Snippet;
@@ -21,19 +20,10 @@
     task,
     use = [],
   }: Props = $props();
-
-  const {
-    properContrastColors: { normal, muted, faint },
-    backgroundColor,
-  } = $derived(useColorOverrides({ task }));
 </script>
 
 <div class="padding">
   <div
-    style:--text-faint={faint}
-    style:--text-muted={muted}
-    style:--text-normal={normal}
-    style:--time-block-bg-color={backgroundColor}
     class={[
       "content",
       task.truncated?.includes("left") && "truncated-left",

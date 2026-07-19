@@ -8,10 +8,7 @@
     WithDuration,
   } from "../../time-block-types";
   import type { ActionArray } from "../actions/use-actions";
-  import {
-    useColoredTimeline,
-    useStylesForRelationToNow,
-  } from "../hooks/use-color.svelte";
+  import { useStylesForRelationToNow } from "../hooks/use-color.svelte";
   import { useTaskVisuals } from "../hooks/use-task-visuals";
 
   const {
@@ -28,18 +25,10 @@
   );
 
   const relationToNow = $derived(useStylesForRelationToNow(task));
-
-  const coloredTimeline = $derived(useColoredTimeline(task));
-  const { normal, muted, faint } = $derived(
-    coloredTimeline.properContrastColors,
-  );
 </script>
 
 <svelte-css-wrapper
   style:display="contents"
-  style:--text-faint={faint}
-  style:--text-muted={muted}
-  style:--text-normal={normal}
   style:--time-block-height={$height}
   style:--time-block-left={left}
   style:--time-block-position="absolute"
@@ -47,8 +36,7 @@
   style:--time-block-width={width}
   style:--time-block-box-shadow="var(--planner-time-block-shadow-on-timeline)"
   style:--time-block-border-color={relationToNow.borderColor}
-  style:--time-block-bg-color={coloredTimeline.backgroundColor ||
-    relationToNow.backgroundColor}
+  style:--time-block-bg-color={relationToNow.backgroundColor}
 >
   {@render children()}
 </svelte-css-wrapper>
