@@ -41,6 +41,15 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
       target: containerEl,
     });
 
+    this.displayGeneralSettings(containerEl);
+    this.displayRemoteCalendarSettings(containerEl);
+    this.displayDateTimeFormatSettings(containerEl);
+    this.displayPlannerHeadingSettings(containerEl);
+    this.displayStatusBarWidgetSettings(containerEl);
+    this.displayDurationSettings(containerEl);
+  }
+
+  private displayGeneralSettings(containerEl: HTMLElement): void {
     const generalGroup = new SettingGroup(containerEl)
       .addSetting((setting) =>
         setting
@@ -184,7 +193,9 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
             }),
         ),
       );
+  }
 
+  private displayRemoteCalendarSettings(containerEl: HTMLElement): void {
     new SettingGroup(containerEl)
       .setHeading("Remote calendars")
       .addExtraButton((button) =>
@@ -293,7 +304,9 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
           ),
         );
     });
+  }
 
+  private displayDateTimeFormatSettings(containerEl: HTMLElement): void {
     new SettingGroup(containerEl)
       .setHeading("Date & Time Formats")
       .addSetting((setting) => {
@@ -390,7 +403,9 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
           );
         });
       });
+  }
 
+  private displayPlannerHeadingSettings(containerEl: HTMLElement): void {
     new SettingGroup(containerEl)
       .setHeading("Planner Heading")
       .addSetting((setting) =>
@@ -435,7 +450,9 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
               }),
           ),
       );
+  }
 
+  private displayStatusBarWidgetSettings(containerEl: HTMLElement): void {
     new SettingGroup(containerEl)
       .setHeading("Status bar widget")
       .addSetting((setting) =>
@@ -474,7 +491,9 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
             }),
         ),
       );
+  }
 
+  private displayDurationSettings(containerEl: HTMLElement): void {
     new SettingGroup(containerEl)
       .setHeading("Duration")
       .addSetting((setting) =>
