@@ -26,11 +26,27 @@ export class VaultIndexAdapter {
   ) {}
 
   load() {
-    this.workspace.onLayoutReady(async () => {
+    this.workspace.onLayoutReady(() => {
       this.registerEvents();
-
-      await this.initialLoad();
+      this.registerInitialLoad();
     });
+  }
+
+  private registerInitialLoad() {
+    // `onLayoutReady` only means the workspace UI has been restored — it
+    // does not guarantee Obsidian has finished resolving metadata
+    // (listItems, frontmatter) for every file yet, especially in larger
+    // vaults. Scanning too early causes files to be silently and
+    // permanently skipped (see the check in `createIndexListener`), since
+    // there's no retry once a path has been passed over. Waiting for the
+    // metadata cache's own "resolved" event guarantees indexing only starts
+    // once every file's metadata is actually available.
+    const eventRef = this.metadataCache.on("resolved", () => {
+      this.metadataCache.offref(eventRef);
+      void this.initialLoad();
+    });
+
+    this.plugin.registerEvent(eventRef);
   }
 
   private async initialLoad() {
