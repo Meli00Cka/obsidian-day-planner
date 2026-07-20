@@ -1,4 +1,4 @@
-import { Notice, Plugin, WorkspaceLeaf } from "obsidian";
+import { MetadataCache, Notice, Plugin, Vault, WorkspaceLeaf } from "obsidian";
 import { fromStore, get, type Readable, type Writable } from "svelte/store";
 import { isNotVoid } from "typed-assert";
 
@@ -175,6 +175,23 @@ export default class DayPlanner extends Plugin {
       localTasks,
     });
 
+    this.registerEditorMenu({ metadataCache, listPropsParser });
+
+    this.registerCommands();
+    this.addRibbonIcons();
+    this.addSettingTab(new DayPlannerSettingsTab(this, this.settingsStore));
+
+    this.openViewsWhenReady();
+
+    this.startTimeTrackingIndexing({ vault, metadataCache, dispatch });
+  }
+
+  private registerEditorMenu(props: {
+    metadataCache: MetadataCache;
+    listPropsParser: ListPropsParser;
+  }) {
+    const { metadataCache, listPropsParser } = props;
+
     const handleEditorMenu = createEditorMenuCallback({
       logEntryEditor: this.logEntryEditor,
       metadataCacheFacade: this.metadataCacheFacade,
@@ -183,15 +200,21 @@ export default class DayPlanner extends Plugin {
     });
 
     this.registerEvent(this.app.workspace.on("editor-menu", handleEditorMenu));
+  }
 
-    this.registerCommands();
-    this.addRibbonIcons();
-    this.addSettingTab(new DayPlannerSettingsTab(this, this.settingsStore));
-
+  private openViewsWhenReady() {
     this.app.workspace.onLayoutReady(async () => {
       await this.initLeafSilently(viewTypeTimeline);
       await this.initLeafSilently(viewTypeTimeTracker);
     });
+  }
+
+  private startTimeTrackingIndexing(props: {
+    vault: Vault;
+    metadataCache: MetadataCache;
+    dispatch: AppDispatch;
+  }) {
+    const { vault, metadataCache, dispatch } = props;
 
     const timeTrackingFeature = new VaultIndexAdapter(
       this,
