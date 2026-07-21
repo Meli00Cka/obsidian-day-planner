@@ -1,5 +1,5 @@
 import type { ListItemCache } from "obsidian";
-import { isNotVoid, isRecordOfType } from "typed-assert";
+import { isNotVoid } from "typed-assert";
 
 import {
   createTaskEntryId,
@@ -27,14 +27,20 @@ export function flatten<T extends { children?: T[]; id: string }>(
 
 function parseListItemLine(line: string) {
   const match = line.match(listItemRegExp);
+  const groups = match?.groups;
 
-  isRecordOfType<string>(
-    match?.groups,
-    (value) => typeof value === "string",
-    "Mismatching named regexp groups",
-  );
+  if (!groups) {
+    // Obsidian's own list-item metadata can, in practice, include an entry
+    // whose captured text doesn't start with a recognizable bullet marker
+    // (seen with large/loosely-formatted nested content under a task).
+    // Previously this threw, which silently took down indexing for the
+    // *entire file* — every task in it, not just this one line. Degrade
+    // gracefully instead: treat it as plain, non-task text, so the rest of
+    // the file — including this item's own parent task — still indexes.
+    return { task: undefined, symbol: "-", text: line.trim() };
+  }
 
-  const { symbol, text = "", task } = match.groups;
+  const { symbol, text = "", task } = groups;
 
   isNotVoid(symbol);
 
