@@ -89,6 +89,7 @@ export default class DayPlanner extends Plugin {
   private logEntryEditor!: LogEntryEditor;
   private vaultFacade!: VaultFacade;
   private searchService!: SearchService;
+  private vaultIndexAdapter!: VaultIndexAdapter;
   private searchOrderingService!: SearchOrderingService;
   private transactionWriter!: TransactionWriter;
   private metadataCacheFacade!: MetadataCacheFacade;
@@ -216,7 +217,7 @@ export default class DayPlanner extends Plugin {
   }) {
     const { vault, metadataCache, dispatch } = props;
 
-    const timeTrackingFeature = new VaultIndexAdapter(
+    this.vaultIndexAdapter = new VaultIndexAdapter(
       this,
       this.app.workspace,
       vault,
@@ -224,7 +225,7 @@ export default class DayPlanner extends Plugin {
       dispatch,
     );
 
-    timeTrackingFeature.load();
+    this.vaultIndexAdapter.load();
   }
 
   async onunload() {
@@ -345,6 +346,16 @@ export default class DayPlanner extends Plugin {
         );
 
         await this.app.workspace.getLeaf(false).openFile(dailyNote);
+      },
+    });
+
+    this.addCommand({
+      icon: "refresh-cw",
+      id: "refresh-calendar",
+      name: "Refresh calendar",
+      callback: () => {
+        void this.vaultIndexAdapter.refresh();
+        new Notice("Day Planner: refreshing calendar…");
       },
     });
 

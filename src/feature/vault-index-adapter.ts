@@ -32,6 +32,30 @@ export class VaultIndexAdapter {
     });
   }
 
+  /**
+   * Re-scans every markdown file in the vault and re-dispatches indexing
+   * for all of them.
+   *
+   * Used for the initial load, and also exposed as a manual escape hatch
+   * (the "Refresh calendar" command) for when Obsidian's metadata cache
+   * misses a change notification — a known, intermittent quirk of
+   * Obsidian's own API, most likely to show up right after a file is
+   * created and then immediately modified in the same transaction (exactly
+   * what happens when a task is moved to a day whose note doesn't exist
+   * yet). When that notification never arrives, this plugin never learns
+   * the file changed, and the calendar keeps showing stale data.
+   */
+  async refresh() {
+    const paths = this.vault
+      .getMarkdownFiles()
+      .toSorted(sortMostRecentFirst)
+      .map((file) => file.path);
+
+    Array.chunksOf(paths, VaultIndexAdapter.INITIAL_LOAD_CHUNK_SIZE).forEach(
+      (batch) => this.dispatch(indexRequested(batch)),
+    );
+  }
+
   private registerInitialLoad() {
     // `onLayoutReady` only means the workspace UI has been restored — it
     // does not guarantee Obsidian has finished resolving metadata
@@ -43,21 +67,10 @@ export class VaultIndexAdapter {
     // once every file's metadata is actually available.
     const eventRef = this.metadataCache.on("resolved", () => {
       this.metadataCache.offref(eventRef);
-      void this.initialLoad();
+      void this.refresh();
     });
 
     this.plugin.registerEvent(eventRef);
-  }
-
-  private async initialLoad() {
-    const paths = this.vault
-      .getMarkdownFiles()
-      .toSorted(sortMostRecentFirst)
-      .map((file) => file.path);
-
-    Array.chunksOf(paths, VaultIndexAdapter.INITIAL_LOAD_CHUNK_SIZE).forEach(
-      (batch) => this.dispatch(indexRequested(batch)),
-    );
   }
 
   private registerEvents() {
