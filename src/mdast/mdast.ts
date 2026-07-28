@@ -216,6 +216,21 @@ export function insertListItemUnderHeading(
   });
 }
 
+export function appendListItem(root: Root, listItem: ListItem) {
+  return produce(root, (draft) => {
+    const lastList = draft.children.findLast((child) => checkList(child));
+
+    if (lastList) {
+      lastList.children.push(listItem);
+    } else {
+      draft.children.push({
+        type: "list",
+        children: [listItem],
+      });
+    }
+  });
+}
+
 function compareAlphabetically(a: Node, b: Node) {
   const aText = getFirstTextNodeValue(a);
   const bText = getFirstTextNodeValue(b);

@@ -75,7 +75,7 @@ describe("all-day tasks", () => {
       {
         ...taskWithoutFileLocation,
         source: "unwritten",
-        destination: { type: "plannerHeading" },
+        destination: { type: "line", path: task.path, line: 1 },
         id: expect.any(String),
         isAllDayEvent: true,
       },

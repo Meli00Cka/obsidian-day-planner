@@ -21,25 +21,42 @@ export class InMemoryVault {
   }
 
   async read(file: TFile) {
-    return this.getAbstractFileByPath(file.path).contents;
+    return this.getExistingFile(file.path).contents;
   }
 
   async cachedRead(file: TFile) {
-    return this.getAbstractFileByPath(file.path).contents;
+    return this.getExistingFile(file.path).contents;
   }
 
   async modify(file: TFile, contents: string) {
-    const found = this.getAbstractFileByPath(file.path);
+    const found = this.getExistingFile(file.path);
 
     found.contents = contents;
   }
 
-  getFileByPath(path: string) {
-    return this.getAbstractFileByPath(path);
+  async create(path: string, contents: string) {
+    const file = createInMemoryFile({ path, contents });
+
+    this.state.push(file);
+
+    return file;
   }
 
+  getFileByPath(path: string) {
+    return this.getExistingFile(path);
+  }
+
+  /**
+   * Matches real Obsidian's `Vault.getAbstractFileByPath`: returns undefined
+   * instead of throwing when the file doesn't exist, so callers like
+   * `VaultFacade.checkFileExists` can use it as a existence check.
+   */
   getAbstractFileByPath(path: string) {
-    const found = this.state.find((file) => file.path === path);
+    return this.state.find((file) => file.path === path) ?? null;
+  }
+
+  private getExistingFile(path: string) {
+    const found = this.getAbstractFileByPath(path);
 
     isNotVoid(
       found,

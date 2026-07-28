@@ -5,11 +5,7 @@ import type { Writable } from "svelte/store";
 import { isOneOf } from "typed-assert";
 
 import type DayPlanner from "../main";
-import {
-  type DayPlannerSettings,
-  eventFormats,
-  firstDaysOfWeek,
-} from "../settings";
+import { type DayPlannerSettings, firstDaysOfWeek } from "../settings";
 import Callout from "../ui/components/callout.svelte";
 
 export class DayPlannerSettingsTab extends PluginSettingTab {
@@ -89,21 +85,6 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
           }),
       )
       .addSetting((setting) =>
-        setting.setName("Event format on creation").addDropdown((dropdown) => {
-          dropdown.addOptions({
-            bullet: `Bullet (- New item)`,
-            task: `Task (- [ ] New item)`,
-          });
-          return dropdown
-            .setValue(this.plugin.settings().eventFormatOnCreation)
-            .onChange((value) => {
-              isOneOf(value, eventFormats);
-              this.update({ eventFormatOnCreation: value });
-              this.display();
-            });
-        }),
-      )
-      .addSetting((setting) =>
         setting
           .setName("Timeline Zoom Level")
           .setDesc(
@@ -120,31 +101,52 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
           ),
       );
 
-    if (this.plugin.settings().eventFormatOnCreation === "task") {
-      generalGroup.addSetting((setting) =>
-        setting
-          .setName("Default task status on creation")
-          .setDesc(
-            "You can use custom statuses for more advanced workflows. E.g.: '- [>] Task'",
-          )
-          .addText((el) =>
-            el
-              .setPlaceholder("Empty")
-              .setValue(this.plugin.settings().taskStatusOnCreation)
-              .onChange((value: string) => {
-                this.settingsStore.update((previous) => {
-                  const newValue =
-                    value.length > 0 ? value.substring(0, 1) : " ";
+    generalGroup.addSetting((setting) =>
+      setting
+        .setName("Default task status on creation")
+        .setDesc(
+          "You can use custom statuses for more advanced workflows. E.g.: '- [>] Task'",
+        )
+        .addText((el) =>
+          el
+            .setPlaceholder("Empty")
+            .setValue(this.plugin.settings().taskStatusOnCreation)
+            .onChange((value: string) => {
+              this.settingsStore.update((previous) => {
+                const newValue = value.length > 0 ? value.substring(0, 1) : " ";
 
-                  return {
-                    ...previous,
-                    taskStatusOnCreation: newValue,
-                  };
-                });
+                return {
+                  ...previous,
+                  taskStatusOnCreation: newValue,
+                };
+              });
+            }),
+        ),
+    );
+
+    generalGroup.addSetting((setting) =>
+      setting
+        .setName("New task format")
+        .setDesc(
+          createFragment((fragment) => {
+            fragment.append(
+              createEl("p", {
+                text: "Everything after the checkbox for a brand-new task. Supports {task}, {time} (HH:mm - HH:mm), and {date} (YYYY-MM-DD).",
               }),
-          ),
-      );
-    }
+              createEl("p", {
+                text: "Must include {date} — without it, new tasks won't have a scheduled date and won't show up on the calendar.",
+              }),
+            );
+          }),
+        )
+        .addText((el) =>
+          el
+            .setValue(this.plugin.settings().newTaskFormat)
+            .onChange((value) => {
+              this.update({ newTaskFormat: value });
+            }),
+        ),
+    );
 
     generalGroup
       .addSetting((setting) =>

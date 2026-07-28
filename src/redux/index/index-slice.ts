@@ -62,6 +62,12 @@ export interface PlanEntry {
   end?: string;
   dayKeys: string[];
   source: "dailyNoteDate" | "tasksPluginProp";
+  /**
+   * Optional day-key (YYYY-MM-DD) parsed from a 🛫 marker in the task text.
+   * Not yet used anywhere — groundwork for multi-day task rendering
+   * (Phase 6, Iteration 4). Distinct from `start`, which is a clock time.
+   */
+  startDate?: string;
 }
 
 interface IndexSliceState {

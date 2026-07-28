@@ -1,0 +1,70 @@
+import { describe, expect, test } from "vitest";
+
+import {
+  createInboxTaskText,
+  removeScheduledAndStartMarkers,
+  removeTimeRangeAndAlarm,
+} from "../src/util/time-block-utils";
+
+function createNewTask(text: string) {
+  return {
+    id: "test-id",
+    text,
+    startTime: window.moment("2026-01-05 13:00"),
+    durationMinutes: 60,
+    symbol: "-",
+    status: " ",
+    source: "unwritten" as const,
+    destination: { type: "inbox" as const },
+  };
+}
+
+describe("createInboxTaskText", () => {
+  test("Fills in {task}, {time}, and {date} from the default format", () => {
+    const result = createInboxTaskText(
+      createNewTask("Buy milk"),
+      "{task} ⏰ {time} 📅 {date}",
+    );
+
+    expect(result).toBe("- [ ] Buy milk ⏰ 13:00 - 14:00 📅 2026-01-05");
+  });
+
+  test("Respects any order the format puts the placeholders in", () => {
+    const result = createInboxTaskText(
+      createNewTask("Buy milk"),
+      "📅 {date} — {task} (⏰ {time})",
+    );
+
+    expect(result).toBe("- [ ] 📅 2026-01-05 — Buy milk (⏰ 13:00 - 14:00)");
+  });
+});
+
+describe("removeTimeRangeAndAlarm", () => {
+  test("Removes the alarm emoji together with its time range", () => {
+    expect(
+      removeTimeRangeAndAlarm("Buy milk ⏰ 13:00 - 14:00 📅 2026-01-05"),
+    ).toBe("Buy milk 📅 2026-01-05");
+  });
+
+  test("Also removes a bare time range with no alarm emoji", () => {
+    expect(removeTimeRangeAndAlarm("13:00 - 14:00 Buy milk")).toBe("Buy milk");
+  });
+});
+
+describe("removeScheduledAndStartMarkers", () => {
+  test("Removes the scheduled marker together with its date", () => {
+    expect(removeScheduledAndStartMarkers("Buy milk 📅 2026-01-05")).toBe(
+      "Buy milk",
+    );
+  });
+
+  test("Removes the start marker together with its date", () => {
+    expect(
+      removeScheduledAndStartMarkers("Buy milk 📅 2026-01-05 🛫 2026-01-01"),
+    ).toBe("Buy milk");
+  });
+
+  test("Leaves text with no recognized markers untouched", () => {
+    expect(removeScheduledAndStartMarkers("Buy milk")).toBe("Buy milk");
+  });
+});

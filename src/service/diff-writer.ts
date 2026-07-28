@@ -2,7 +2,9 @@ import { Array } from "effect";
 import type { Root } from "mdast";
 import { isNotVoid } from "typed-assert";
 
+import { inboxPath } from "../constants";
 import {
+  appendListItem,
   checkListItem,
   findFirst,
   fromMarkdown,
@@ -58,6 +60,12 @@ export interface Created extends UpdateBase {
 
 interface MdastUpdate extends UpdateBase {
   type: "mdast";
+  /**
+   * Whether this update should be confined to the `plannerHeading` section
+   * of the file (daily notes) or applied to the whole document (Inbox.md,
+   * which has no heading concept).
+   */
+  scoped: boolean;
   updateFn: (root: Root) => Root;
 }
 
@@ -138,12 +146,20 @@ export function createTransaction(props: {
         .reduce(applyRangeUpdate, lines)
         .join("\n");
 
-      // TODO: the knowledge is implicit here: mdast updates are only applied to daily notes
-      if (mdastUpdates.length > 0) {
+      const unscopedMdastUpdates = mdastUpdates.filter(
+        (update) => !update.scoped,
+      );
+      const scopedMdastUpdates = mdastUpdates.filter((update) => update.scoped);
+
+      if (unscopedMdastUpdates.length > 0) {
+        result = applyMdastUpdates(result, unscopedMdastUpdates);
+      }
+
+      if (scopedMdastUpdates.length > 0) {
         result = applyScopedUpdates(
           result,
           settings.plannerHeading,
-          (contents) => applyMdastUpdates(contents, mdastUpdates),
+          (contents) => applyMdastUpdates(contents, scopedMdastUpdates),
           { createHeading: true, settings },
         );
       }
@@ -256,6 +272,7 @@ function createInsertUnderHeadingUpdate(props: {
 
   return {
     type: "mdast",
+    scoped: true,
     path: periodicNotes.createDailyNotePath(task.startTime),
     updateFn: (root: Root) => {
       const taskRoot = fromMarkdown(contents);
@@ -273,30 +290,42 @@ function createInsertUnderHeadingUpdate(props: {
   };
 }
 
+function createInsertIntoInboxUpdate(contents: string): Update {
+  return {
+    type: "mdast",
+    scoped: false,
+    path: inboxPath,
+    updateFn: (root: Root) => {
+      const taskRoot = fromMarkdown(contents);
+      const listItemToInsert = findFirst(taskRoot, checkListItem);
+
+      isNotVoid(listItemToInsert);
+      isListItem(listItemToInsert);
+
+      return appendListItem(root, listItemToInsert);
+    },
+  };
+}
+
 function mapAddedToUpdate(props: {
   task: UnwrittenTimeBlock;
   settings: DayPlannerSettings;
-  periodicNotes: PeriodicNotes;
 }): Update {
-  const { task, settings, periodicNotes } = props;
-  const taskTextWithUpdatedProps = t.toString(task);
+  const { task, settings } = props;
   const { destination } = task;
 
   if (destination.type === "line") {
     return {
       type: "created",
-      contents: taskTextWithUpdatedProps,
+      contents: t.toString(task),
       path: destination.path,
       target: destination.line,
     };
   }
 
-  return createInsertUnderHeadingUpdate({
-    task,
-    contents: taskTextWithUpdatedProps,
-    settings,
-    periodicNotes,
-  });
+  return createInsertIntoInboxUpdate(
+    t.createInboxTaskText(task, settings.newTaskFormat),
+  );
 }
 
 function mapPersistedToUpdates(props: {
@@ -368,7 +397,7 @@ export function mapTaskDiffToUpdates(
     ...updated.flatMap((task) =>
       mapPersistedToUpdates({ type: "updated", task, settings, periodicNotes }),
     ),
-    ...added.map((task) => mapAddedToUpdate({ task, settings, periodicNotes })),
+    ...added.map((task) => mapAddedToUpdate({ task, settings })),
     ...deleted.flatMap((task) =>
       mapPersistedToUpdates({ type: "deleted", task, settings, periodicNotes }),
     ),

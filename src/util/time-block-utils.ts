@@ -7,8 +7,11 @@ import { settings } from "../global-store/settings";
 import { replaceOrPrependTimeRange } from "../parser/parser";
 import {
   obsidianBlockIdRegExp,
+  shortScheduledPropRegExp,
+  startPropRegExp,
   timeRangeAtStartOfLineRegExp,
   timeRangeRegExp,
+  timeRangeWithOptionalAlarmRegExp,
 } from "../regexp";
 import type { DayPlannerSettings } from "../settings";
 import {
@@ -150,15 +153,11 @@ export function copy(
 }
 
 function getCopyDestination(original: PlanTimeBlock): WriteDestination {
-  if (original.source === "tasksPluginProp") {
-    return {
-      type: "line",
-      path: original.path,
-      line: original.position.end.line + 1,
-    };
-  }
-
-  return { type: "plannerHeading" };
+  return {
+    type: "line",
+    path: original.path,
+    line: original.position.end.line + 1,
+  };
 }
 
 export function createTimestamp(
@@ -198,13 +197,47 @@ export function toString(timeBlock: WithDuration<EditableTimeBlock>) {
     getDayKey(timeBlock.startTime),
   );
 
+  return assembleListItemText(listTokens, updatedFirstLineText, timeBlock);
+}
+
+/**
+ * Formats a brand-new task's text from the configurable `newTaskFormat`
+ * template, replacing {task}/{time}/{date}. Unlike `toString()`, this
+ * doesn't try to update an existing time range or scheduled prop in the
+ * task's text — there isn't one yet, since the task has never been written
+ * anywhere before.
+ */
+export function createInboxTaskText(
+  timeBlock: UnwrittenTimeBlock,
+  format: string,
+) {
+  const timestamp = createTimestamp(
+    getMinutesSinceMidnight(timeBlock.startTime),
+    timeBlock.durationMinutes,
+    get(settings).timestampFormat,
+  );
+  const listTokens = createMarkdownListTokens(timeBlock);
+
+  const firstLine = format
+    .replace("{task}", getFirstLine(timeBlock.text))
+    .replace("{time}", timestamp)
+    .replace("{date}", getDayKey(timeBlock.startTime));
+
+  return assembleListItemText(listTokens, firstLine, timeBlock);
+}
+
+function assembleListItemText(
+  listTokens: string,
+  firstLine: string,
+  timeBlock: WithDuration<EditableTimeBlock>,
+) {
   const paragraphs = timeBlock.text
     .split("\n")
     .slice(1)
     .map((line) => getIndentationForListParagraph() + line)
     .join("\n");
 
-  let result = `${listTokens} ${updatedFirstLineText}`;
+  let result = `${listTokens} ${firstLine}`;
 
   if (paragraphs) {
     result += "\n";
@@ -243,16 +276,13 @@ export function create(props: {
   return {
     id: getId(),
     source: "unwritten",
-    destination: { type: "plannerHeading" },
+    destination: { type: "inbox" },
     durationMinutes: settings.defaultDurationMinutes,
     text: "New item",
     startTime: minutesToMomentOfDay(startMinutes, day),
     isAllDayEvent: false,
     symbol: "-",
-    status:
-      settings.eventFormatOnCreation === "task"
-        ? settings.taskStatusOnCreation
-        : undefined,
+    status: settings.taskStatusOnCreation,
   };
 }
 
@@ -306,6 +336,33 @@ export function removeTimeRange(text: string) {
   return text.replace(timeRangeRegExp, "").trim().replace(/\s+/g, " ");
 }
 
+/**
+ * Display-only: unlike `removeTimeRange`, this also swallows a leading ⏰ so
+ * the emoji doesn't linger on the calendar after its value is gone. Not used
+ * when writing back to the file — only there would we want to keep the
+ * emoji even when clearing a time range.
+ */
+export function removeTimeRangeAndAlarm(text: string) {
+  return text
+    .replace(timeRangeWithOptionalAlarmRegExp, "")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+/**
+ * Display-only: hides the ⏳/📅 scheduled marker and the 🛫 start marker
+ * (each together with its date) from the calendar, since they recur on
+ * every task and add no information once the task is already placed on the
+ * right day.
+ */
+export function removeScheduledAndStartMarkers(text: string) {
+  return text
+    .replace(shortScheduledPropRegExp, "")
+    .replace(startPropRegExp, "")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
 export function isTimeEqual(a: EditableTimeBlock, b: EditableTimeBlock) {
   return (
     a.startTime.isSame(b.startTime) &&
@@ -352,7 +409,8 @@ export function toRenderableMarkdown(timeBlock: Node) {
     getFirstLineAsMarkdown,
     (node) => (timeBlock.status ? node : removeListTokens(node)),
     deleteProps,
-    removeTimeRange,
+    removeTimeRangeAndAlarm,
+    removeScheduledAndStartMarkers,
   );
 
   const [, ...linesAfterFirst] = timeBlock.text.split("\n");

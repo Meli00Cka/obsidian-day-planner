@@ -1,7 +1,7 @@
 import { clockFormat } from "../../../constants";
 import { getTimeFromLine } from "../../../parser/parser";
 import { createId } from "../../../redux/index/index-slice";
-import { scheduledPropRegExps } from "../../../regexp";
+import { scheduledPropRegExps, startPropRegExp } from "../../../regexp";
 import type { DayPlannerSettings } from "../../../settings";
 import { isTaskCache } from "../../../util/metadata";
 import { strictParse } from "../../../util/moment";
@@ -44,6 +44,14 @@ export class ObsidianTasksExtensionService
     }
   }
 
+  private parseStartDateFromInlineProp(line: string) {
+    const dateMatch = line.match(startPropRegExp)?.groups?.["date"];
+
+    if (dateMatch) {
+      return strictParse(dateMatch);
+    }
+  }
+
   private getObsidianTasksEntries(props: {
     firstLine: string;
     parentId: string;
@@ -56,12 +64,15 @@ export class ObsidianTasksExtensionService
       return [];
     }
 
+    const startDate = this.parseStartDateFromInlineProp(firstLine);
+
     const result = {
       id: createId(parentId, "tasks-scheduled"),
       dayKeys: [getDayKey(scheduledDate)],
       // todo P3: we can add parent id later
       parentId,
       source: "tasksPluginProp" as const,
+      ...(startDate && { startDate: getDayKey(startDate) }),
     };
 
     const time = getTimeFromLine({

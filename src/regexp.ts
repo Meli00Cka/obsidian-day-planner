@@ -43,10 +43,26 @@ export const keylessScheduledPropRegExp = new RegExp(
   `(\\(scheduled\\s*::\\s*)(?<date>${datePattern})(\\))`,
 );
 
+// `hourglass` is the original marker this fork used for a task's scheduled
+// date. `calendarEmoji` is treated as an exact synonym for it — either one
+// written in a task means the same thing: "this task happens on this date".
 export const hourglass = "⏳";
+export const calendarEmoji = "📅";
+const scheduledEmoji = `(?:${hourglass}|${calendarEmoji})`;
+
+// A task's optional start date, used for multi-day tasks. Parsed and
+// stripped from the calendar display like the other markers below, but not
+// yet used to render anything — see Phase 6, Iteration 4.
+export const airplaneEmoji = "🛫";
+
+export const alarmEmoji = "⏰";
 
 export const shortScheduledPropRegExp = new RegExp(
-  `(${hourglass}\\s*)(?<date>${datePattern})`,
+  `(${scheduledEmoji}\\s*)(?<date>${datePattern})`,
+);
+
+export const startPropRegExp = new RegExp(
+  `(${airplaneEmoji}\\s*)(?<date>${datePattern})`,
 );
 
 export const scheduledPropRegExps = [
@@ -54,6 +70,14 @@ export const scheduledPropRegExps = [
   keylessScheduledPropRegExp,
   shortScheduledPropRegExp,
 ];
+
+// Same shape as `timeRange` above, but also swallows a leading alarm emoji
+// when there is one, so display code can strip marker + value as one unit
+// instead of leaving a bare "⏰" behind.
+export const timeRangeWithOptionalAlarmRegExp = new RegExp(
+  `(?:${alarmEmoji}\\s*)?${timeRange}`,
+  "im",
+);
 
 export const propRegexp = /\[([^\]]+)::([^\]]+)]/g;
 

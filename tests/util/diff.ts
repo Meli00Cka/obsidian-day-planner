@@ -27,18 +27,21 @@ export function getPathToDiff(
   v1: Array<InMemoryFile>,
   v2: Array<InMemoryFile>,
 ) {
-  return v1.reduce<Record<string, string>>((result, current) => {
-    const newVersion = v2.find((it) => it.path === current.path);
+  const allPaths = new Set([...v1, ...v2].map((file) => file.path));
+
+  return [...allPaths].reduce<Record<string, string>>((result, path) => {
+    const before = v1.find((it) => it.path === path);
+    const after = v2.find((it) => it.path === path);
 
     isNotVoid(
-      newVersion,
+      after,
       "The file from the original got deleted. This scenario is not supported in tests",
     );
 
-    const changedLines = getLineDiff(current.contents, newVersion.contents);
+    const changedLines = getLineDiff(before?.contents ?? "", after.contents);
 
     if (changedLines.length > 0) {
-      result[current.path] = `\n${changedLines}\n`;
+      result[path] = `\n${changedLines}\n`;
     }
 
     return result;

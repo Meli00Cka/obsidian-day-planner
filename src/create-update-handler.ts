@@ -1,6 +1,7 @@
 import type { App } from "obsidian";
 import { isNotVoid } from "typed-assert";
 
+import { inboxPath } from "./constants";
 import { sortListsRecursivelyInMarkdown } from "./mdast/mdast";
 import {
   createTransaction,
@@ -150,6 +151,12 @@ export const createUpdateHandler = (props: {
 
       await Promise.all(
         needToCreate.map(async (path) => {
+          if (path === inboxPath) {
+            await vaultFacade.createFile(path, "");
+
+            return;
+          }
+
           const date = periodicNotes.getDateFromPath(path, "day");
 
           isNotVoid(date);

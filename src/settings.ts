@@ -7,7 +7,6 @@ export interface IcalConfig {
   color: string;
 }
 
-export const eventFormats = ["task", "bullet"] as const;
 export const firstDaysOfWeek = [
   "monday",
   "sunday",
@@ -41,7 +40,13 @@ export interface DayPlannerSettings {
   showSubtasksInTaskBlocks: boolean;
   icals: Array<IcalConfig>;
   taskStatusOnCreation: string;
-  eventFormatOnCreation: (typeof eventFormats)[number];
+  /**
+   * Template for a brand-new task's text (everything after the checkbox).
+   * Supports 3 placeholders: {task}, {time} (HH:mm - HH:mm), and {date}
+   * (YYYY-MM-DD). Must include {date} or the task won't have a scheduled
+   * date and will be invisible to the calendar.
+   */
+  newTaskFormat: string;
   sortTasksInPlanAfterEdit: boolean;
   firstDayOfWeek: (typeof firstDaysOfWeek)[number];
   multiDayRange: "full-week" | "work-week" | "3-days";
@@ -70,7 +75,7 @@ export const defaultSettings: DayPlannerSettings = {
   showSubtasksInTaskBlocks: true,
   icals: [],
   taskStatusOnCreation: " ",
-  eventFormatOnCreation: "task",
+  newTaskFormat: "{task} ⏰ {time} 📅 {date}",
   sortTasksInPlanAfterEdit: false,
   firstDayOfWeek: "monday",
   multiDayRange: "3-days",

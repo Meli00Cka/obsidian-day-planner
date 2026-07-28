@@ -7,6 +7,7 @@ import {
   keylessScheduledPropRegExp,
   propRegexp,
   scheduledPropRegExp,
+  scheduledPropRegExps,
   shortScheduledPropRegExp,
 } from "../regexp";
 
@@ -211,6 +212,10 @@ export function deleteProps(text: string) {
     .join("\n")
     .replaceAll(propRegexp, "")
     .trim();
+}
+
+export function hasScheduledProp(text: string) {
+  return scheduledPropRegExps.some((regExp) => regExp.test(text));
 }
 
 export function updateScheduledPropInText(text: string, dayKey: string) {
