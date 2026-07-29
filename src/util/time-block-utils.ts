@@ -276,7 +276,10 @@ export function create(props: {
   return {
     id: getId(),
     source: "unwritten",
-    destination: { type: "inbox" },
+    destination:
+      settings.newTaskDestination === "dailyNote"
+        ? { type: "plannerHeading" }
+        : { type: "inbox" },
     durationMinutes: settings.defaultDurationMinutes,
     text: "New item",
     startTime: minutesToMomentOfDay(startMinutes, day),

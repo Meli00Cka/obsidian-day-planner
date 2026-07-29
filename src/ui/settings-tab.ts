@@ -5,7 +5,11 @@ import type { Writable } from "svelte/store";
 import { isOneOf } from "typed-assert";
 
 import type DayPlanner from "../main";
-import { type DayPlannerSettings, firstDaysOfWeek } from "../settings";
+import {
+  type DayPlannerSettings,
+  firstDaysOfWeek,
+  newTaskDestinations,
+} from "../settings";
 import Callout from "../ui/components/callout.svelte";
 
 export class DayPlannerSettingsTab extends PluginSettingTab {
@@ -103,6 +107,27 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
 
     generalGroup.addSetting((setting) =>
       setting
+        .setName("Where to create new tasks")
+        .setDesc(
+          'Inbox: the fixed Inbox.md, at the top. Daily note: the note for that day, under "Planner heading" below — same place an existing task lands when moved to another day.',
+        )
+        .addDropdown((component) =>
+          component
+            .addOptions({
+              inbox: "Inbox",
+              dailyNote: "Daily note",
+            })
+            .setValue(this.plugin.settings().newTaskDestination)
+            .onChange((value: string) => {
+              isOneOf(value, newTaskDestinations);
+
+              this.update({ newTaskDestination: value });
+            }),
+        ),
+    );
+
+    generalGroup.addSetting((setting) =>
+      setting
         .setName("Default task status on creation")
         .setDesc(
           "You can use custom statuses for more advanced workflows. E.g.: '- [>] Task'",
@@ -131,10 +156,13 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
           createFragment((fragment) => {
             fragment.append(
               createEl("p", {
-                text: "Everything after the checkbox for a brand-new task. Supports {task}, {time} (HH:mm - HH:mm), and {date} (YYYY-MM-DD).",
+                text: "Everything after the checkbox for a brand-new Inbox task. Supports {task}, {time} (HH:mm - HH:mm), and {date} (YYYY-MM-DD).",
               }),
               createEl("p", {
                 text: "Must include {date} — without it, new tasks won't have a scheduled date and won't show up on the calendar.",
+              }),
+              createEl("p", {
+                text: 'Only applies when "Where to create new tasks" above is set to Inbox — a daily-note task already gets its date from the note itself.',
               }),
             );
           }),

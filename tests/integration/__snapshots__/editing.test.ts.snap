@@ -30,6 +30,16 @@ exports[`Editing > Daily notes > Creates tasks 1`] = `
 }
 `;
 
+exports[`Editing > Daily notes > Creates tasks in the daily note when configured to 1`] = `
+{
+  "fixtures/fixture-vault/2025-07-20.md": "
++ # Day planner
++ 
++ - [ ] 13:00 - 14:00 Text input
+",
+}
+`;
+
 exports[`Editing > Daily notes > Edits tasks 1`] = `
 {
   "fixtures/fixture-vault/2025-07-19.md": "

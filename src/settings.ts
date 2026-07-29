@@ -7,6 +7,8 @@ export interface IcalConfig {
   color: string;
 }
 
+export const newTaskDestinations = ["inbox", "dailyNote"] as const;
+
 export const firstDaysOfWeek = [
   "monday",
   "sunday",
@@ -41,10 +43,19 @@ export interface DayPlannerSettings {
   icals: Array<IcalConfig>;
   taskStatusOnCreation: string;
   /**
+   * Where a brand-new task is written. "inbox" (default): the fixed
+   * Inbox.md, at the top. "dailyNote": the daily note for the task's day,
+   * under `plannerHeading` — same as an existing daily-note task moved to
+   * another day.
+   */
+  newTaskDestination: (typeof newTaskDestinations)[number];
+  /**
    * Template for a brand-new task's text (everything after the checkbox).
    * Supports 3 placeholders: {task}, {time} (HH:mm - HH:mm), and {date}
    * (YYYY-MM-DD). Must include {date} or the task won't have a scheduled
-   * date and will be invisible to the calendar.
+   * date and will be invisible to the calendar. Only used when
+   * `newTaskDestination` is "inbox" — a daily-note task's day already
+   * comes from the note itself, so it doesn't need a repeated date.
    */
   newTaskFormat: string;
   sortTasksInPlanAfterEdit: boolean;
@@ -75,6 +86,7 @@ export const defaultSettings: DayPlannerSettings = {
   showSubtasksInTaskBlocks: true,
   icals: [],
   taskStatusOnCreation: " ",
+  newTaskDestination: "inbox",
   newTaskFormat: "{task} ⏰ {time} 📅 {date}",
   sortTasksInPlanAfterEdit: false,
   firstDayOfWeek: "monday",

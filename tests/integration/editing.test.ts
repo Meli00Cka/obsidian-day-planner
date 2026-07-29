@@ -56,6 +56,24 @@ describe("Editing", () => {
       expect(getPathToDiff(vault.initialState, vault.state)).toMatchSnapshot();
     });
 
+    test("Creates tasks in the daily note when configured to", async () => {
+      const { editContext, moveCursorTo, vault } = await setUp({
+        visibleDays: ["2025-07-19", "2025-07-20"],
+        settings: {
+          ...defaultSettingsForTests,
+          newTaskDestination: "dailyNote",
+        },
+      });
+
+      moveCursorTo(window.moment("2025-07-20 13:00"));
+      editContext.handlers.handleContainerMouseDown();
+      moveCursorTo(window.moment("2025-07-20 14:00"));
+
+      await editContext.confirmEdit();
+
+      expect(getPathToDiff(vault.initialState, vault.state)).toMatchSnapshot();
+    });
+
     test("Moves a parent task with its nested subtree between notes", async () => {
       const { editContext, moveCursorTo, vault, findByText } = await setUp({
         visibleDays: ["2025-07-28"],

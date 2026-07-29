@@ -80,10 +80,20 @@ export type WriteDestination =
   | { type: "line"; path: string; line: number }
   | {
       /**
-       * A brand-new task created from an empty spot on the calendar. Always
-       * written to the fixed Inbox note (see `inboxPath` in `constants.ts`).
+       * A brand-new task created from an empty spot on the calendar, when
+       * `newTaskDestination` is "inbox" (the default). Always written to
+       * the fixed Inbox note (see `inboxPath` in `constants.ts`).
        */
       type: "inbox";
+    }
+  | {
+      /**
+       * A brand-new task created from an empty spot on the calendar, when
+       * `newTaskDestination` is "dailyNote". The planner heading of the
+       * daily note derived from the block's start time. Resolved at write
+       * time, so dragging the block to another day retargets the note.
+       */
+      type: "plannerHeading";
     };
 
 /**

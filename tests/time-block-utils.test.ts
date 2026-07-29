@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
+import { defaultSettingsForTests } from "../src/settings";
 import {
+  create,
   createInboxTaskText,
   removeScheduledAndStartMarkers,
   removeTimeRangeAndAlarm,
@@ -18,6 +20,28 @@ function createNewTask(text: string) {
     destination: { type: "inbox" as const },
   };
 }
+
+describe("create", () => {
+  test("Destination is the Inbox by default", () => {
+    const task = create({
+      day: window.moment("2026-01-05"),
+      startMinutes: 60,
+      settings: defaultSettingsForTests,
+    });
+
+    expect(task.destination).toEqual({ type: "inbox" });
+  });
+
+  test("Destination is the daily note's planner heading when configured", () => {
+    const task = create({
+      day: window.moment("2026-01-05"),
+      startMinutes: 60,
+      settings: { ...defaultSettingsForTests, newTaskDestination: "dailyNote" },
+    });
+
+    expect(task.destination).toEqual({ type: "plannerHeading" });
+  });
+});
 
 describe("createInboxTaskText", () => {
   test("Fills in {task}, {time}, and {date} from the default format", () => {

@@ -310,8 +310,9 @@ function createInsertIntoInboxUpdate(contents: string): Update {
 function mapAddedToUpdate(props: {
   task: UnwrittenTimeBlock;
   settings: DayPlannerSettings;
+  periodicNotes: PeriodicNotes;
 }): Update {
-  const { task, settings } = props;
+  const { task, settings, periodicNotes } = props;
   const { destination } = task;
 
   if (destination.type === "line") {
@@ -321,6 +322,15 @@ function mapAddedToUpdate(props: {
       path: destination.path,
       target: destination.line,
     };
+  }
+
+  if (destination.type === "plannerHeading") {
+    return createInsertUnderHeadingUpdate({
+      task,
+      contents: t.toString(task),
+      settings,
+      periodicNotes,
+    });
   }
 
   return createInsertIntoInboxUpdate(
@@ -397,7 +407,7 @@ export function mapTaskDiffToUpdates(
     ...updated.flatMap((task) =>
       mapPersistedToUpdates({ type: "updated", task, settings, periodicNotes }),
     ),
-    ...added.map((task) => mapAddedToUpdate({ task, settings })),
+    ...added.map((task) => mapAddedToUpdate({ task, settings, periodicNotes })),
     ...deleted.flatMap((task) =>
       mapPersistedToUpdates({ type: "deleted", task, settings, periodicNotes }),
     ),
