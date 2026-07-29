@@ -4,12 +4,12 @@ import { isNotVoid } from "typed-assert";
 
 import { inboxPath } from "../constants";
 import {
-  appendListItem,
   checkListItem,
   findFirst,
   fromMarkdown,
   insertListItemUnderHeading,
   isListItem,
+  prependListItem,
   toMarkdown,
 } from "../mdast/mdast";
 import type { DayPlannerSettings } from "../settings";
@@ -302,7 +302,7 @@ function createInsertIntoInboxUpdate(contents: string): Update {
       isNotVoid(listItemToInsert);
       isListItem(listItemToInsert);
 
-      return appendListItem(root, listItemToInsert);
+      return prependListItem(root, listItemToInsert);
     },
   };
 }

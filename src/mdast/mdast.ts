@@ -216,14 +216,24 @@ export function insertListItemUnderHeading(
   });
 }
 
-export function appendListItem(root: Root, listItem: ListItem) {
+/**
+ * Inserts at the very top of the first list in the document (or creates a
+ * new list at the very top if there isn't one yet). Used for new Inbox
+ * tasks, which should always show up first. Deliberately independent of
+ * `plannerHeading`/`insertListItemUnderHeading` — reusing that heading
+ * mechanism here would mean Inbox tasks and daily-note task *recognition*
+ * share one setting, and changing it to suit Inbox would silently stop the
+ * plugin from recognizing existing daily-note tasks under a differently
+ * named heading.
+ */
+export function prependListItem(root: Root, listItem: ListItem) {
   return produce(root, (draft) => {
-    const lastList = draft.children.findLast((child) => checkList(child));
+    const firstList = draft.children.find((child) => checkList(child));
 
-    if (lastList) {
-      lastList.children.push(listItem);
+    if (firstList) {
+      firstList.children.unshift(listItem);
     } else {
-      draft.children.push({
+      draft.children.unshift({
         type: "list",
         children: [listItem],
       });

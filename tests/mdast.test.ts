@@ -6,6 +6,7 @@ import {
   findHeadingWithChildren,
   fromMarkdown,
   isList,
+  prependListItem,
   sortListsRecursively,
   toMarkdown,
 } from "../src/mdast/mdast";
@@ -143,4 +144,39 @@ test("Does not throw errors on empty lists", () => {
   isList(list);
 
   expect(() => toMarkdown(sortListsRecursively(list))).not.toThrow();
+});
+
+function toListItem(markdown: string) {
+  const parsed = fromMarkdown(markdown);
+  const list = parsed.children[0];
+
+  isList(list);
+
+  const [listItem] = list.children;
+
+  isNotVoid(listItem);
+
+  return listItem;
+}
+
+test("prependListItem inserts above existing items, not below", () => {
+  const tree = fromMarkdown(`- b\n- a\n`);
+
+  const actual = toMarkdown(prependListItem(tree, toListItem("- new\n")));
+
+  expect(actual).toBe(`- new
+- b
+- a
+`);
+});
+
+test("prependListItem creates a list at the top when there isn't one yet", () => {
+  const tree = fromMarkdown(`Some text, no list yet.\n`);
+
+  const actual = toMarkdown(prependListItem(tree, toListItem("- new\n")));
+
+  expect(actual).toBe(`- new
+
+Some text, no list yet.
+`);
 });
