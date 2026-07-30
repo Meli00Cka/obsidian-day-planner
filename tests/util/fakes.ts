@@ -15,6 +15,7 @@ export interface InMemoryFile {
 
 export class InMemoryVault {
   readonly initialState: Array<InMemoryFile>;
+  private readonly folders = new Set<string>();
 
   constructor(readonly state: Array<InMemoryFile>) {
     this.initialState = this.state.map((it) => ({ ...it }));
@@ -42,6 +43,10 @@ export class InMemoryVault {
     return file;
   }
 
+  async createFolder(path: string) {
+    this.folders.add(path);
+  }
+
   getFileByPath(path: string) {
     return this.getExistingFile(path);
   }
@@ -49,14 +54,19 @@ export class InMemoryVault {
   /**
    * Matches real Obsidian's `Vault.getAbstractFileByPath`: returns undefined
    * instead of throwing when the file doesn't exist, so callers like
-   * `VaultFacade.checkFileExists` can use it as a existence check.
+   * `VaultFacade.checkFileExists` can use it as a existence check. Also
+   * recognizes folders created via `createFolder`, so `VaultFacade`'s
+   * "create the parent folder if missing" check is testable too.
    */
   getAbstractFileByPath(path: string) {
-    return this.state.find((file) => file.path === path) ?? null;
+    return (
+      this.state.find((file) => file.path === path) ??
+      (this.folders.has(path) ? { path } : null)
+    );
   }
 
   private getExistingFile(path: string) {
-    const found = this.getAbstractFileByPath(path);
+    const found = this.state.find((file) => file.path === path);
 
     isNotVoid(
       found,

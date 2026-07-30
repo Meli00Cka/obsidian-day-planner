@@ -40,6 +40,14 @@ exports[`Editing > Daily notes > Creates tasks in the daily note when configured
 }
 `;
 
+exports[`Editing > Daily notes > Creates the Inbox note at a custom, nested path 1`] = `
+{
+  "Tasks/My Inbox.md": "
++ - [ ] Text input ⏰ 13:00 - 14:00 📅 2025-07-20
+",
+}
+`;
+
 exports[`Editing > Daily notes > Edits tasks 1`] = `
 {
   "fixtures/fixture-vault/2025-07-19.md": "

@@ -20,6 +20,12 @@ export class VaultFacade {
   }
 
   async createFile(path: string, contents: string) {
+    const folderPath = path.split("/").slice(0, -1).join("/");
+
+    if (folderPath && !this.vault.getAbstractFileByPath(folderPath)) {
+      await this.vault.createFolder(folderPath);
+    }
+
     await this.vault.create(path, contents);
   }
 

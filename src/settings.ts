@@ -43,10 +43,17 @@ export interface DayPlannerSettings {
   icals: Array<IcalConfig>;
   taskStatusOnCreation: string;
   /**
-   * Where a brand-new task is written. "inbox" (default): the fixed
-   * Inbox.md, at the top. "dailyNote": the daily note for the task's day,
-   * under `plannerHeading` — same as an existing daily-note task moved to
-   * another day.
+   * Vault-relative path of the Inbox note new tasks are written to when
+   * `newTaskDestination` is "inbox". Can be any path, including in a
+   * subfolder (e.g. "Tasks/Inbox.md") — missing parent folders are created
+   * automatically. Defaults to "Inbox.md" at the vault root.
+   */
+  inboxPath: string;
+  /**
+   * Where a brand-new task is written. "inbox" (default): the note at
+   * `inboxPath`, at the top. "dailyNote": the daily note for the task's
+   * day, under `plannerHeading` — same as an existing daily-note task
+   * moved to another day.
    */
   newTaskDestination: (typeof newTaskDestinations)[number];
   /**
@@ -86,6 +93,7 @@ export const defaultSettings: DayPlannerSettings = {
   showSubtasksInTaskBlocks: true,
   icals: [],
   taskStatusOnCreation: " ",
+  inboxPath: "Inbox.md",
   newTaskDestination: "inbox",
   newTaskFormat: "{task} ⏰ {time} 📅 {date}",
   sortTasksInPlanAfterEdit: false,

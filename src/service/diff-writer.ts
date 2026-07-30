@@ -2,7 +2,6 @@ import { Array } from "effect";
 import type { Root } from "mdast";
 import { isNotVoid } from "typed-assert";
 
-import { inboxPath } from "../constants";
 import {
   checkListItem,
   findFirst,
@@ -290,11 +289,14 @@ function createInsertUnderHeadingUpdate(props: {
   };
 }
 
-function createInsertIntoInboxUpdate(contents: string): Update {
+function createInsertIntoInboxUpdate(
+  contents: string,
+  settings: DayPlannerSettings,
+): Update {
   return {
     type: "mdast",
     scoped: false,
-    path: inboxPath,
+    path: settings.inboxPath,
     updateFn: (root: Root) => {
       const taskRoot = fromMarkdown(contents);
       const listItemToInsert = findFirst(taskRoot, checkListItem);
@@ -335,6 +337,7 @@ function mapAddedToUpdate(props: {
 
   return createInsertIntoInboxUpdate(
     t.createInboxTaskText(task, settings.newTaskFormat),
+    settings,
   );
 }
 

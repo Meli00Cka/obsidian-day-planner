@@ -82,7 +82,7 @@ export type WriteDestination =
       /**
        * A brand-new task created from an empty spot on the calendar, when
        * `newTaskDestination` is "inbox" (the default). Always written to
-       * the fixed Inbox note (see `inboxPath` in `constants.ts`).
+       * the note at the configurable `inboxPath` setting.
        */
       type: "inbox";
     }

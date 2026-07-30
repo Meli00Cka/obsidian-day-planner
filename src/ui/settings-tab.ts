@@ -109,7 +109,7 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
       setting
         .setName("Where to create new tasks")
         .setDesc(
-          'Inbox: the fixed Inbox.md, at the top. Daily note: the note for that day, under "Planner heading" below — same place an existing task lands when moved to another day.',
+          'Inbox: the note at "Inbox path" below, at the top. Daily note: the note for that day, under "Planner heading" below — same place an existing task lands when moved to another day.',
         )
         .addDropdown((component) =>
           component
@@ -122,6 +122,22 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
               isOneOf(value, newTaskDestinations);
 
               this.update({ newTaskDestination: value });
+            }),
+        ),
+    );
+
+    generalGroup.addSetting((setting) =>
+      setting
+        .setName("Inbox path")
+        .setDesc(
+          'Vault-relative path of the Inbox note (only used when "Where to create new tasks" above is set to Inbox). Can be in a subfolder, e.g. "Tasks/Inbox.md" — missing folders are created automatically.',
+        )
+        .addText((el) =>
+          el
+            .setPlaceholder("Inbox.md")
+            .setValue(this.plugin.settings().inboxPath)
+            .onChange((value) => {
+              this.update({ inboxPath: value.trim() || "Inbox.md" });
             }),
         ),
     );

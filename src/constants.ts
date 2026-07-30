@@ -5,9 +5,6 @@ export const viewTypeTimeTracker = "planner-time-tracker";
 export const obsidianContextKey = "obsidianContext";
 export const dateRangeContextKey = "dateRangeContext";
 
-// Fixed by the PRD, not user-configurable: new tasks always go here.
-export const inboxPath = "Inbox.md";
-
 export const defaultDayFormat = "YYYY-MM-DD";
 export const icalDayKeyFormat = "YYYY-MM-DD";
 export const defaultRangeDayFormat = "MMM, D";
