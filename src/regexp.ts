@@ -65,6 +65,18 @@ export const startPropRegExp = new RegExp(
   `(${airplaneEmoji}\\s*)(?<date>${datePattern})`,
 );
 
+// The Tasks plugin's recurrence marker. Only the marker itself is a fixed
+// symbol — everything after it is a free-text rule ("every week", "every
+// 2 months when done", ...), parsed separately in `util/recurrence.ts`.
+export const recurrenceEmoji = "🔁";
+
+// Captures the free-text rule after 🔁, stopping at the next recognized
+// marker (so "🔁 every week 📅 2026-01-05" doesn't swallow the date) or the
+// end of the line.
+export const recurrenceRuleRegExp = new RegExp(
+  `${recurrenceEmoji}\\s*(?<rule>.+?)(?=\\s*(?:${alarmEmoji}|${scheduledEmoji}|${airplaneEmoji})|$)`,
+);
+
 export const scheduledPropRegExps = [
   scheduledPropRegExp,
   keylessScheduledPropRegExp,
