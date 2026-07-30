@@ -228,6 +228,11 @@ export default class DayPlanner extends Plugin {
     this.vaultIndexAdapter.load();
   }
 
+  refreshCalendar() {
+    void this.vaultIndexAdapter.refresh();
+    new Notice("Day Planner: refreshing calendar…");
+  }
+
   async onunload() {
     return Promise.all([
       this.detachLeavesOfType(viewTypeTimeline),
@@ -353,10 +358,7 @@ export default class DayPlanner extends Plugin {
       icon: "refresh-cw",
       id: "refresh-calendar",
       name: "Refresh calendar",
-      callback: () => {
-        void this.vaultIndexAdapter.refresh();
-        new Notice("Day Planner: refreshing calendar…");
-      },
+      callback: () => this.refreshCalendar(),
     });
 
     this.addCommand({

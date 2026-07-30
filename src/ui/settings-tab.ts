@@ -238,6 +238,18 @@ export class DayPlannerSettingsTab extends PluginSettingTab {
               this.update({ firstDayOfWeek: value });
             }),
         ),
+      )
+      .addSetting((setting) =>
+        setting
+          .setName("Refresh calendar")
+          .setDesc(
+            'Forces a full re-scan of the vault. Occasionally needed if a task lingers on the calendar after being moved or deleted elsewhere — the same action as the "Refresh calendar" command.',
+          )
+          .addButton((el) =>
+            el.setButtonText("Refresh").onClick(() => {
+              this.plugin.refreshCalendar();
+            }),
+          ),
       );
   }
 
