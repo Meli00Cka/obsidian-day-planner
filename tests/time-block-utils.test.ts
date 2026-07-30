@@ -4,6 +4,7 @@ import { defaultSettingsForTests } from "../src/settings";
 import {
   create,
   createInboxTaskText,
+  getDayKeysBetween,
   removeScheduledAndStartMarkers,
   removeTimeRangeAndAlarm,
 } from "../src/util/time-block-utils";
@@ -20,6 +21,26 @@ function createNewTask(text: string) {
     destination: { type: "inbox" as const },
   };
 }
+
+describe("getDayKeysBetween", () => {
+  test("Enumerates every day between two dates, inclusive", () => {
+    expect(
+      getDayKeysBetween(
+        window.moment("2026-01-01"),
+        window.moment("2026-01-04"),
+      ),
+    ).toEqual(["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]);
+  });
+
+  test("Returns a single day when start and end are the same day", () => {
+    expect(
+      getDayKeysBetween(
+        window.moment("2026-01-01 09:00"),
+        window.moment("2026-01-01 17:00"),
+      ),
+    ).toEqual(["2026-01-01"]);
+  });
+});
 
 describe("create", () => {
   test("Destination is the Inbox by default", () => {

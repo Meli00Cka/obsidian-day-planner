@@ -180,6 +180,19 @@ export function getDayKey(day: Moment) {
   return day.format(defaultDayFormat);
 }
 
+export function getDayKeysBetween(start: Moment, end: Moment) {
+  const dayKeys: string[] = [];
+  let current = start.clone().startOf("day");
+  const last = end.clone().startOf("day");
+
+  while (!current.isAfter(last, "day")) {
+    dayKeys.push(getDayKey(current));
+    current = current.add(1, "day");
+  }
+
+  return dayKeys;
+}
+
 export function toString(timeBlock: WithDuration<EditableTimeBlock>) {
   const updatedTimestamp = createTimestamp(
     getMinutesSinceMidnight(timeBlock.startTime),

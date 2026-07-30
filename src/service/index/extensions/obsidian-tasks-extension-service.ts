@@ -5,7 +5,11 @@ import { scheduledPropRegExps, startPropRegExp } from "../../../regexp";
 import type { DayPlannerSettings } from "../../../settings";
 import { isTaskCache } from "../../../util/metadata";
 import { strictParse } from "../../../util/moment";
-import { getDayKey, getEndTime } from "../../../util/time-block-utils";
+import {
+  getDayKey,
+  getDayKeysBetween,
+  getEndTime,
+} from "../../../util/time-block-utils";
 import type {
   ListItemIndexExtensionService,
   RawListItemEntryWithContext,
@@ -65,6 +69,22 @@ export class ObsidianTasksExtensionService
     }
 
     const startDate = this.parseStartDateFromInlineProp(firstLine);
+
+    if (startDate && startDate.isBefore(scheduledDate, "day")) {
+      return [
+        {
+          id: createId(parentId, "tasks-scheduled"),
+          dayKeys: getDayKeysBetween(startDate, scheduledDate),
+          // todo P3: we can add parent id later
+          parentId,
+          source: "tasksPluginProp" as const,
+          startDate: getDayKey(startDate),
+          start: startDate.clone().startOf("day").format(clockFormat),
+          end: scheduledDate.clone().endOf("day").format(clockFormat),
+          isAllDay: true,
+        },
+      ];
+    }
 
     const result = {
       id: createId(parentId, "tasks-scheduled"),

@@ -35,28 +35,16 @@ describe("ObsidianTasksExtensionService", () => {
     ]);
   });
 
-  test("Attaches an optional 🛫 start date without changing the scheduled date", () => {
+  test("A 🛫 start date on the same day as the scheduled date does not create a span", () => {
     const { planEntries } = service.forFile()(
-      createTaskListItem("Do the thing 📅 2026-01-05 🛫 2026-01-01"),
+      createTaskListItem("Do the thing 📅 2026-01-05 🛫 2026-01-05"),
     );
 
     expect(planEntries).toEqual([
       expect.objectContaining({
         dayKeys: ["2026-01-05"],
-        startDate: "2026-01-01",
-      }),
-    ]);
-  });
-
-  test("Works regardless of where the markers sit in the line", () => {
-    const { planEntries } = service.forFile()(
-      createTaskListItem("🛫 2026-01-01 Do the thing 📅 2026-01-05"),
-    );
-
-    expect(planEntries).toEqual([
-      expect.objectContaining({
-        dayKeys: ["2026-01-05"],
-        startDate: "2026-01-01",
+        startDate: "2026-01-05",
+        isAllDay: true,
       }),
     ]);
   });
@@ -86,5 +74,79 @@ describe("ObsidianTasksExtensionService", () => {
     } as any);
 
     expect(result).toEqual({});
+  });
+});
+
+describe("ObsidianTasksExtensionService — multi-day tasks", () => {
+  const service = new ObsidianTasksExtensionService(defaultSettingsForTests);
+
+  test("Renders as a stretched all-day span when 🛫 is before the scheduled date", () => {
+    const { planEntries } = service.forFile()(
+      createTaskListItem("Do the thing 📅 2026-01-05 🛫 2026-01-01"),
+    );
+
+    expect(planEntries).toEqual([
+      expect.objectContaining({
+        isAllDay: true,
+        startDate: "2026-01-01",
+        dayKeys: [
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-03",
+          "2026-01-04",
+          "2026-01-05",
+        ],
+        start: "2026-01-01 00:00:00",
+        end: "2026-01-05 23:59:59",
+      }),
+    ]);
+  });
+
+  test("Ignores an explicit ⏰ time when the task is multi-day", () => {
+    const { planEntries } = service.forFile()(
+      createTaskListItem(
+        "Do the thing ⏰ 09:00 - 17:00 📅 2026-01-05 🛫 2026-01-01",
+      ),
+    );
+
+    expect(planEntries).toEqual([
+      expect.objectContaining({
+        isAllDay: true,
+        start: "2026-01-01 00:00:00",
+        end: "2026-01-05 23:59:59",
+      }),
+    ]);
+  });
+
+  test("Is unaffected by marker order in the line", () => {
+    const { planEntries } = service.forFile()(
+      createTaskListItem("🛫 2026-01-01 Do the thing 📅 2026-01-05"),
+    );
+
+    expect(planEntries).toEqual([
+      expect.objectContaining({
+        isAllDay: true,
+        dayKeys: [
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-03",
+          "2026-01-04",
+          "2026-01-05",
+        ],
+      }),
+    ]);
+  });
+
+  test("A 🛫 after the scheduled date is not treated as multi-day", () => {
+    const { planEntries } = service.forFile()(
+      createTaskListItem("Do the thing 📅 2026-01-05 🛫 2026-01-10"),
+    );
+
+    expect(planEntries).toEqual([
+      expect.objectContaining({
+        dayKeys: ["2026-01-05"],
+        startDate: "2026-01-10",
+      }),
+    ]);
   });
 });
