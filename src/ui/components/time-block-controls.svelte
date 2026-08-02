@@ -10,6 +10,7 @@
 
   import DragControls from "./drag-controls.svelte";
   import FloatingControls from "./floating-controls.svelte";
+  import HorizontalResizeControls from "./horizontal-resize-controls.svelte";
   import ResizeControls from "./resize-controls.svelte";
   import Selectable from "./selectable.svelte";
 
@@ -108,6 +109,18 @@
       {#snippet top({ isActive, setIsActive })}
         {#if !task.isAllDayEvent}
           <ResizeControls fromTop {isActive} reverse {setIsActive} {task} />
+        {/if}
+      {/snippet}
+
+      {#snippet left()}
+        {#if task.isAllDayEvent}
+          <HorizontalResizeControls fromStart {task} />
+        {/if}
+      {/snippet}
+
+      {#snippet right()}
+        {#if task.isAllDayEvent}
+          <HorizontalResizeControls {task} />
         {/if}
       {/snippet}
     </FloatingControls>

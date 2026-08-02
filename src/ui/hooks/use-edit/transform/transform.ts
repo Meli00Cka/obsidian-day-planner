@@ -71,11 +71,53 @@ export function transform(
   );
 
   if (pointerDateTime.type === "date") {
+    const minAllDayDurationMinutes = 24 * 60;
+
+    if (
+      operation.task.isAllDayEvent &&
+      operation.mode === EditMode.RESIZE_FROM_TOP
+    ) {
+      const currentEnd = t.getEndTime(operation.task);
+      const newStart = pointerDateTime.dateTime.clone().startOf("day");
+
+      return result.with(indexOfEditedTask, {
+        ...operation.task,
+        isAllDayEvent: true,
+        startTime: newStart,
+        durationMinutes: Math.max(
+          minAllDayDurationMinutes,
+          currentEnd.diff(newStart, "minutes"),
+        ),
+      });
+    }
+
+    if (operation.task.isAllDayEvent && operation.mode === EditMode.RESIZE) {
+      const newEnd = pointerDateTime.dateTime
+        .clone()
+        .add(1, "day")
+        .startOf("day");
+
+      return result.with(indexOfEditedTask, {
+        ...operation.task,
+        isAllDayEvent: true,
+        durationMinutes: Math.max(
+          minAllDayDurationMinutes,
+          newEnd.diff(operation.task.startTime, "minutes"),
+        ),
+      });
+    }
+
     return result.with(indexOfEditedTask, {
       ...operation.task,
       isAllDayEvent: true,
       startTime: pointerDateTime.dateTime,
-      durationMinutes: 60,
+      // A task that was already all-day (e.g. a multi-day span) keeps its
+      // duration when dragged — only a task becoming all-day for the first
+      // time (e.g. dragging an unscheduled task onto the calendar) gets the
+      // placeholder duration.
+      durationMinutes: operation.task.isAllDayEvent
+        ? operation.task.durationMinutes
+        : 60,
     });
   }
 

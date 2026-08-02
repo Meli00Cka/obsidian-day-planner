@@ -25,7 +25,7 @@
     setIsActive: (isActive: boolean) => void;
   }
 
-  type ActiveControl = "topEnd" | "bottom" | "top";
+  type ActiveControl = "topEnd" | "bottom" | "top" | "left" | "right";
 
   type Props = {
     anchor: Snippet<[AnchorProps]>;
@@ -72,6 +72,20 @@
         placement: "top-start",
       }),
       name: "top",
+    },
+    {
+      use: createAnchoredFloatingUi({
+        middleware: [offset({ mainAxis: floatingUiOffset })],
+        placement: "left",
+      }),
+      name: "left",
+    },
+    {
+      use: createAnchoredFloatingUi({
+        middleware: [offset({ mainAxis: floatingUiOffset })],
+        placement: "right",
+      }),
+      name: "right",
     },
   ];
 </script>

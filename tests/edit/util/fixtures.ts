@@ -43,6 +43,14 @@ export const unscheduledTask: EditableTimeBlock = {
   ...baseTask,
   isAllDayEvent: true,
 };
+export const multiDayTask: WithDuration<EditableTimeBlock> = {
+  ...baseTask,
+  id: "multi-day",
+  isAllDayEvent: true,
+  startTime: moment("2023-01-01 00:00"),
+  // 2023-01-06 00:00, exclusive end — 5 full days
+  durationMinutes: 5 * 24 * 60,
+};
 export const threeTasks: WithPlacing<WithDuration<EditableTimeBlock>>[] = [
   {
     ...baseTask,
