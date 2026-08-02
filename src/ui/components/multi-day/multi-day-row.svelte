@@ -3,10 +3,9 @@
 
   import { getDateRangeContext } from "../../../context/date-range-context";
   import { getObsidianContext } from "../../../context/obsidian-context";
-  import type { TimeBlock, WithDuration } from "../../../time-block-types";
-  import { isLocal, type RemoteTimeBlock } from "../../../time-block-types";
-  import * as t from "../../../util/time-block-utils";
   import UnscheduledTimeBlock from "../unscheduled-time-block.svelte";
+
+  import { getColumnIndex, getSpan } from "./multi-day-row-layout";
 
   const { editContext } = getObsidianContext();
   const getDisplayedAllDayTasksForMultiDayRow = fromStore(
@@ -22,39 +21,15 @@
       end: dateRange.current[dateRange.current.length - 1],
     }),
   );
-
-  function getDaySpanFromDurationMinutes(
-    remoteTask: WithDuration<RemoteTimeBlock>,
-  ) {
-    return t.getEndTime(remoteTask).diff(remoteTask.startTime, "days");
-  }
-
-  function getSpan(task: TimeBlock) {
-    if (isLocal(task) || !t.isWithDuration(task)) {
-      return 1;
-    }
-
-    return getDaySpanFromDurationMinutes(task);
-  }
-
-  function getColumnIndex(task: TimeBlock) {
-    const foundIndex = dateRange.current.findIndex((date) =>
-      date.isSame(task.startTime, "day"),
-    );
-
-    if (foundIndex > -1) {
-      return foundIndex + 1;
-    }
-
-    // the task starts before the first day in the range
-    return 1;
-  }
 </script>
 
 <div style:--column-count={dateRange.current.length} class="multi-day-row">
   {#each displayedAllDayTasks as task (task.id)}
     <UnscheduledTimeBlock
-      --time-block-grid-column="{getColumnIndex(task)} / span {getSpan(task)}"
+      --time-block-grid-column="{getColumnIndex(
+        task,
+        dateRange.current,
+      )} / span {getSpan(task)}"
       {task}
     />
   {/each}

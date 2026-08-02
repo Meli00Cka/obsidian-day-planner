@@ -97,7 +97,7 @@ describe("ObsidianTasksExtensionService — multi-day tasks", () => {
           "2026-01-05",
         ],
         start: "2026-01-01 00:00:00",
-        end: "2026-01-05 23:59:59",
+        end: "2026-01-06 00:00:00",
       }),
     ]);
   });
@@ -113,7 +113,7 @@ describe("ObsidianTasksExtensionService — multi-day tasks", () => {
       expect.objectContaining({
         isAllDay: true,
         start: "2026-01-01 00:00:00",
-        end: "2026-01-05 23:59:59",
+        end: "2026-01-06 00:00:00",
       }),
     ]);
   });

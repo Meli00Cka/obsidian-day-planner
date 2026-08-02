@@ -80,7 +80,16 @@ export class ObsidianTasksExtensionService
           source: "tasksPluginProp" as const,
           startDate: getDayKey(startDate),
           start: startDate.clone().startOf("day").format(clockFormat),
-          end: scheduledDate.clone().endOf("day").format(clockFormat),
+          // Exclusive end (start of the day *after* the due date), matching
+          // how remote iCal all-day events already represent their span.
+          // Using endOf("day") here instead would make every day-count
+          // calculation downstream (multi-day-row's column span, the
+          // single-vs-multi-day routing check) come out one short.
+          end: scheduledDate
+            .clone()
+            .add(1, "day")
+            .startOf("day")
+            .format(clockFormat),
           isAllDay: true,
         },
       ];
