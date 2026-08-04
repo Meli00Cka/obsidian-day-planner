@@ -237,6 +237,18 @@ export const selectPlanEntriesForDays = createAppSelector(
   },
 );
 
+export interface RecurringShadow {
+  id: string;
+  text: string;
+  symbol: string;
+  status: string;
+  sourceTaskId: string;
+  source: "recurringShadow";
+  startTime: Moment;
+  durationMinutes: number;
+  isAllDayEvent: boolean;
+}
+
 /**
  * Future occurrences of recurring (🔁) tasks that fall within `range` —
  * "shadows", previewing when a task will next come up without creating
@@ -255,7 +267,7 @@ export function computeRecurringShadows(
   planEntriesById: Record<string, PlanEntry>,
   listItemEntriesById: Record<string, ListItemEntry>,
   range: { start: Moment; end: Moment },
-) {
+): RecurringShadow[] {
   return Object.values(planEntriesById).flatMap((planEntry) => {
     const listItemEntry = listItemEntriesById[planEntry.parentId];
 
@@ -278,6 +290,8 @@ export function computeRecurringShadows(
       (occurrence, index) => ({
         id: `${planEntry.id}-shadow-${index}`,
         text: listItemEntry.text,
+        symbol: listItemEntry.symbol,
+        status: " ",
         sourceTaskId: planEntry.id,
         source: "recurringShadow" as const,
         ...occurrence,

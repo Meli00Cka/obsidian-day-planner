@@ -6,7 +6,14 @@
   import { getObsidianContext } from "../../context/obsidian-context";
   import { currentTimeSignal, isToday } from "../../global-store/current-time";
   import { getVisibleHours, snap } from "../../global-store/derived-settings";
+  import { getHorizontalPlacing } from "../../overlap/horizontal-placing";
   import { selectLogEntriesForDay } from "../../redux";
+  import { selectRecurringShadowsForRange } from "../../redux/index/index-selectors";
+  import type {
+    TimeBlock,
+    WithDuration,
+    WithPlacing,
+  } from "../../time-block-types";
   import {
     getPointerOffsetY,
     isTouchEvent,
@@ -20,6 +27,7 @@
   import LocalTimeBlock from "./local-time-block.svelte";
   import Needle from "./needle.svelte";
   import PositionedTimeBlock from "./positioned-time-block.svelte";
+  import RecurringShadowBlock from "./recurring-shadow-block.svelte";
   import UnscheduledTimeBlock from "./unscheduled-time-block.svelte";
 
   const {
@@ -42,6 +50,13 @@
 
   const displayedTasksForTimeline = $derived(getDisplayedTasksForTimeline(day));
   const dayKey = $derived(getDayKey(day));
+
+  const recurringShadows = useSelector((state) =>
+    selectRecurringShadowsForRange(state, {
+      start: day.clone().startOf("day"),
+      end: day.clone().endOf("day"),
+    }).filter((shadow) => !shadow.isAllDayEvent),
+  );
 
   const logEntriesForDay = useSelector((state) =>
     selectLogEntriesForDay(state, dayKey, currentTimeSignal.current),
@@ -121,6 +136,17 @@
               {getBlockProps(task)}
             {/snippet}
           </UnscheduledTimeBlock>
+        </PositionedTimeBlock>
+      {/each}
+
+      {#each recurringShadows.current as shadow (shadow.id)}
+        <PositionedTimeBlock
+          task={{
+            ...shadow,
+            placing: getHorizontalPlacing(),
+          } as unknown as WithPlacing<WithDuration<TimeBlock>>}
+        >
+          <RecurringShadowBlock {shadow} />
         </PositionedTimeBlock>
       {/each}
     </div>
