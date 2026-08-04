@@ -38,21 +38,23 @@
 
 <div style:--column-count={dateRange.current.length} class="multi-day-row">
   {#each displayedAllDayTasks as task (task.id)}
-    <UnscheduledTimeBlock
-      --time-block-grid-column="{getColumnIndex(
+    <div
+      style:grid-column="{getColumnIndex(task, dateRange.current)} / span {getSpan(
         task,
-        dateRange.current,
-      )} / span {getSpan(task)}"
-      {task}
-    />
+      )}"
+      class="multi-day-row-cell"
+    >
+      <UnscheduledTimeBlock {task} />
+    </div>
   {/each}
 
   {#each recurringShadows.current as shadow (shadow.id)}
     <div
-      style:--time-block-grid-column="{getColumnIndex(
+      style:grid-column="{getColumnIndex(
         shadow as unknown as TimeBlock,
         dateRange.current,
       )} / span {getSpan(shadow as unknown as TimeBlock)}"
+      class="multi-day-row-cell"
     >
       <RecurringShadowBlock {shadow} />
     </div>
@@ -71,5 +73,12 @@
     );
     flex: 1 0 0;
     align-self: flex-start;
+  }
+
+  .multi-day-row-cell {
+    /* Prevents non-wrapping shadow text (white-space: nowrap +
+       ellipsis, in recurring-shadow-block.svelte) from forcing this
+       grid item wider than its assigned column span. */
+    min-width: 0;
   }
 </style>
