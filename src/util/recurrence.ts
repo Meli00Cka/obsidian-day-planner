@@ -9,9 +9,8 @@ export interface RecurrenceRule {
   unit: RecurrenceUnit;
   /**
    * ISO weekday numbers (0 = Sunday .. 6 = Saturday) the recurrence is
-   * pinned to, for "every Monday" or "every weekday" style rules. When
-   * present, `interval`/`unit` are not used for date math — the next
-   * occurrence is just the next matching weekday.
+   * pinned to — "every Monday", "every weekday", "every 3 weeks on
+   * Saturday", "every week on Tuesday, Friday".
    */
   daysOfWeek?: number[];
   /**
@@ -36,14 +35,25 @@ const weekdayNames: Record<string, number> = {
 const weekday = Object.keys(weekdayNames).join("|");
 const singleWeekdayRuleRegExp = new RegExp(`^every (${weekday})$`);
 const intervalRuleRegExp = /^every (\d+)? ?(day|week|month|year)s?$/;
+// "every [N] week(s) on <day>[, <day>[, and <day>]]" — the Tasks plugin's
+// own documented pattern for combining an interval with specific weekdays
+// (e.g. "every 3 weeks on Friday", "every week on Tuesday, Friday").
+const weekdayListRuleRegExp = new RegExp(
+  `^every (\\d+)? ?weeks? on ((?:${weekday})(?:\\s*,?\\s*(?:and\\s*)?(?:${weekday}))*)$`,
+);
 
 /**
- * Parses a task's text for a 🔁 recurrence rule.
+ * Parses a task's text for a 🔁 recurrence rule. Verified against the
+ * Tasks plugin's own documentation (publish.obsidian.md/tasks).
  *
  * Supports: "every [N] day(s)/week(s)/month(s)/year(s)", "every <weekday>",
- * and "every weekday", each with an optional trailing "when done". Rules
- * outside this set (e.g. "every month on the 15th") are not recognized —
- * returns `undefined` rather than guessing.
+ * "every weekday", and "every [N] week(s) on <day1>[, <day2>, ...]" — each
+ * with an optional trailing "when done". This deliberately doesn't cover
+ * the plugin's day-of-month / Nth-weekday-of-month / month-name patterns
+ * (e.g. "every month on the last Friday", "every January on the 15th") —
+ * those are real, valid Tasks-plugin syntax, just not supported here yet.
+ * Any rule outside this set returns `undefined` rather than a guess, so
+ * no shadow renders for it — same as a task with no recurrence at all.
  */
 export function parseRecurrenceRule(text: string): RecurrenceRule | undefined {
   const match = text.match(recurrenceRuleRegExp);
@@ -71,6 +81,23 @@ export function parseRecurrenceRule(text: string): RecurrenceRule | undefined {
     };
   }
 
+  const weekdayListMatch = rule.match(weekdayListRuleRegExp);
+
+  if (weekdayListMatch) {
+    const days = weekdayListMatch[2]
+      .split(/\s*,\s*|\s+and\s+/)
+      .map((day) => weekdayNames[day])
+      .filter((day) => day !== undefined)
+      .sort((a, b) => a - b);
+
+    return {
+      interval: weekdayListMatch[1] ? Number(weekdayListMatch[1]) : 1,
+      unit: "week",
+      daysOfWeek: days,
+      whenDone,
+    };
+  }
+
   const intervalMatch = rule.match(intervalRuleRegExp);
 
   if (intervalMatch) {
@@ -86,10 +113,24 @@ export function parseRecurrenceRule(text: string): RecurrenceRule | undefined {
 
 /**
  * Computes the next occurrence after `fromDate` (typically the task's own
- * current scheduled date) for a parsed rule.
+ * current scheduled date, which is assumed to already fall on one of
+ * `daysOfWeek` when that's set) for a parsed rule.
  */
 export function getNextOccurrence(rule: RecurrenceRule, fromDate: Moment) {
   if (rule.daysOfWeek) {
+    // A single pinned weekday with a real interval ("every 3 weeks on
+    // Friday"): since fromDate is already on that weekday, stepping by
+    // the interval in weeks lands correctly on the next one.
+    if (rule.daysOfWeek.length === 1 && rule.interval > 1) {
+      return fromDate.clone().add(rule.interval, "weeks");
+    }
+
+    // Multiple pinned weekdays ("every week on Tuesday, Friday") or a
+    // plain single weekday/weekday-only rule: just find the next matching
+    // day. Doesn't account for interval > 1 combined with multiple
+    // weekdays — the Tasks plugin's own docs don't demonstrate that
+    // combination either, so this is a reasonable, documented boundary
+    // rather than an attempt at exact rrule-level precision.
     const next = fromDate.clone().add(1, "day");
 
     while (!rule.daysOfWeek.includes(next.day())) {

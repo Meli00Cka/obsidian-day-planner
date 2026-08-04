@@ -4,6 +4,8 @@ import { isNotVoid } from "typed-assert";
 import { addHorizontalPlacing } from "../../overlap/overlap";
 import type { LogTimeBlock } from "../../time-block-types";
 import { strictParse } from "../../util/moment";
+import { parseRecurrenceRule } from "../../util/recurrence";
+import { computeShadowOccurrences } from "../../util/recurring-shadows";
 import { clamp, getDayKey } from "../../util/time-block-utils";
 import { createAppSelector } from "../create-app-selector";
 import { selectVisibleDays } from "../global-slice";
@@ -13,6 +15,7 @@ import {
   type FileSystemEntry,
   type ListItemEntry,
   type ListItemEntryWithChildren,
+  type PlanEntry,
   entryToTimeBlock,
   selectFileEntriesById,
   selectLogEntriesByDay,
@@ -232,6 +235,64 @@ export const selectPlanEntriesForDays = createAppSelector(
       }) || []
     );
   },
+);
+
+/**
+ * Future occurrences of recurring (🔁) tasks that fall within `range` —
+ * "shadows", previewing when a task will next come up without creating
+ * anything real. Read-only for now: these don't yet support drag, resize,
+ * or edit.
+ *
+ * Deliberately scans every plan entry rather than filtering by day first,
+ * since a recurring task's *source* line can be scheduled arbitrarily far
+ * in the past relative to whichever future range is being viewed — there's
+ * no day-based index that could narrow this down up front. Only tasks
+ * containing 🔁 do any real work past a cheap text scan, so this should
+ * stay cheap even in large vaults; revisit if it ever shows up as a
+ * bottleneck.
+ */
+export function computeRecurringShadows(
+  planEntriesById: Record<string, PlanEntry>,
+  listItemEntriesById: Record<string, ListItemEntry>,
+  range: { start: Moment; end: Moment },
+) {
+  return Object.values(planEntriesById).flatMap((planEntry) => {
+    const listItemEntry = listItemEntriesById[planEntry.parentId];
+
+    // Only still-open tasks get shadows — a completed recurring task
+    // already has its real next occurrence written to the file by the
+    // Tasks plugin itself, so a shadow here would just duplicate it.
+    if (!listItemEntry || listItemEntry.task !== " ") {
+      return [];
+    }
+
+    const rule = parseRecurrenceRule(listItemEntry.text);
+
+    if (!rule) {
+      return [];
+    }
+
+    const sourceTask = entryToTimeBlock(planEntry, listItemEntry);
+
+    return computeShadowOccurrences(rule, sourceTask, range).map(
+      (occurrence, index) => ({
+        id: `${planEntry.id}-shadow-${index}`,
+        text: listItemEntry.text,
+        sourceTaskId: planEntry.id,
+        source: "recurringShadow" as const,
+        ...occurrence,
+      }),
+    );
+  });
+}
+
+export const selectRecurringShadowsForRange = createAppSelector(
+  [
+    selectPlanEntriesById,
+    selectTaskEntriesById,
+    (state, range: { start: Moment; end: Moment }) => range,
+  ],
+  computeRecurringShadows,
 );
 
 // todo: we do this 3 times in different places

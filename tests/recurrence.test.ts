@@ -82,6 +82,63 @@ describe("parseRecurrenceRule", () => {
     expect(parseRecurrenceRule("Just a task 📅 2026-01-05")).toBeUndefined();
   });
 
+  test("Parses an interval combined with a single weekday ('every N weeks on <day>')", () => {
+    expect(
+      parseRecurrenceRule(
+        "☀️Vitamin D ⏰ 15:20 - 15:30 #habit 🔁 every 3 weeks on Saturday 📅 2026-08-08",
+      ),
+    ).toEqual({
+      interval: 3,
+      unit: "week",
+      daysOfWeek: [6],
+      whenDone: false,
+    });
+  });
+
+  test("Parses 'every week on <day>' (interval implied)", () => {
+    expect(
+      parseRecurrenceRule(
+        "Shower ⏰ 18:10 - 18:20 #habit 🔁 every week on Saturday 📅 2026-08-01",
+      ),
+    ).toEqual({
+      interval: 1,
+      unit: "week",
+      daysOfWeek: [6],
+      whenDone: false,
+    });
+  });
+
+  test("Parses a comma-separated weekday list", () => {
+    expect(
+      parseRecurrenceRule("Task 🔁 every week on Tuesday, Friday"),
+    ).toEqual({
+      interval: 1,
+      unit: "week",
+      daysOfWeek: [2, 5],
+      whenDone: false,
+    });
+  });
+
+  test("Parses a weekday list joined with 'and'", () => {
+    expect(
+      parseRecurrenceRule("Task 🔁 every 2 weeks on Monday and Thursday"),
+    ).toEqual({
+      interval: 2,
+      unit: "week",
+      daysOfWeek: [1, 4],
+      whenDone: false,
+    });
+  });
+
+  test("Returns undefined for day-of-month patterns, rather than guessing", () => {
+    expect(
+      parseRecurrenceRule("Task 🔁 every month on the last Friday"),
+    ).toBeUndefined();
+    expect(
+      parseRecurrenceRule("Task 🔁 every January on the 15th"),
+    ).toBeUndefined();
+  });
+
   test("Returns undefined for an unrecognized rule shape, rather than guessing", () => {
     expect(
       parseRecurrenceRule("Task 🔁 every month on the 15th"),
@@ -133,6 +190,26 @@ describe("getNextOccurrence", () => {
     );
 
     expect(next.format("YYYY-MM-DD dddd")).toBe("2026-01-05 Monday");
+  });
+
+  test("Steps by the interval in weeks for a single pinned weekday with an interval", () => {
+    // 2026-08-08 is a Saturday, matching "every 3 weeks on Saturday".
+    const next = getNextOccurrence(
+      { interval: 3, unit: "week", daysOfWeek: [6], whenDone: false },
+      window.moment("2026-08-08"),
+    );
+
+    expect(next.format("YYYY-MM-DD dddd")).toBe("2026-08-29 Saturday");
+  });
+
+  test("Finds the next matching day from a list of weekdays", () => {
+    // 2026-08-08 is a Saturday.
+    const next = getNextOccurrence(
+      { interval: 1, unit: "week", daysOfWeek: [2, 5], whenDone: false },
+      window.moment("2026-08-08"),
+    );
+
+    expect(next.format("YYYY-MM-DD dddd")).toBe("2026-08-11 Tuesday");
   });
 
   test("Does not treat the fromDate itself as the next occurrence, even if it matches", () => {
