@@ -91,7 +91,9 @@ describe("all-day tasks", () => {
     const multiDayRange = { start: day, end: moment("2023-01-10") };
 
     function getMultiDayResult(
-      selector: ReturnType<typeof setUp>["getDisplayedAllDayTasksForMultiDayRow"],
+      selector: ReturnType<
+        typeof setUp
+      >["getDisplayedAllDayTasksForMultiDayRow"],
     ) {
       const [result] = get(selector)(multiDayRange);
 
@@ -99,11 +101,8 @@ describe("all-day tasks", () => {
     }
 
     test("dragging the whole block preserves its duration", () => {
-      const {
-        handlers,
-        moveCursorTo,
-        getDisplayedAllDayTasksForMultiDayRow,
-      } = setUp({ tasks: [multiDayTask] });
+      const { handlers, moveCursorTo, getDisplayedAllDayTasksForMultiDayRow } =
+        setUp({ tasks: [multiDayTask] });
 
       handlers.handleGripMouseDown(multiDayTask, EditMode.DRAG);
       moveCursorTo(moment("2023-01-03 00:00"), "date");
@@ -119,11 +118,8 @@ describe("all-day tasks", () => {
     });
 
     test("resizing from the start adjusts the start day and keeps the due date fixed", () => {
-      const {
-        handlers,
-        moveCursorTo,
-        getDisplayedAllDayTasksForMultiDayRow,
-      } = setUp({ tasks: [multiDayTask] });
+      const { handlers, moveCursorTo, getDisplayedAllDayTasksForMultiDayRow } =
+        setUp({ tasks: [multiDayTask] });
 
       const originalEnd = t.getEndTime(multiDayTask);
 
@@ -139,11 +135,8 @@ describe("all-day tasks", () => {
     });
 
     test("resizing from the end adjusts the due date and keeps the start fixed", () => {
-      const {
-        handlers,
-        moveCursorTo,
-        getDisplayedAllDayTasksForMultiDayRow,
-      } = setUp({ tasks: [multiDayTask] });
+      const { handlers, moveCursorTo, getDisplayedAllDayTasksForMultiDayRow } =
+        setUp({ tasks: [multiDayTask] });
 
       handlers.handleResizerMouseDown(multiDayTask, EditMode.RESIZE);
       moveCursorTo(moment("2023-01-08 00:00"), "date");
@@ -157,11 +150,8 @@ describe("all-day tasks", () => {
     });
 
     test("resizing never collapses the span below one day", () => {
-      const {
-        handlers,
-        moveCursorTo,
-        getDisplayedAllDayTasksForMultiDayRow,
-      } = setUp({ tasks: [multiDayTask] });
+      const { handlers, moveCursorTo, getDisplayedAllDayTasksForMultiDayRow } =
+        setUp({ tasks: [multiDayTask] });
 
       handlers.handleResizerMouseDown(multiDayTask, EditMode.RESIZE_FROM_TOP);
       // Drag the start past the original due date (2023-01-06), but still
@@ -171,6 +161,16 @@ describe("all-day tasks", () => {
       const result = getMultiDayResult(getDisplayedAllDayTasksForMultiDayRow);
 
       expect(result.durationMinutes).toBe(24 * 60);
+      // The start must clamp to one day before the (unchanged) due date —
+      // not jump to wherever the pointer currently is. Before this fix,
+      // startTime would land on 2023-01-08 (the pointer's position), which
+      // put the whole block a day *after* its own due date.
+      expect(result.startTime.format()).toBe(
+        moment("2023-01-05 00:00").format(),
+      );
+      expect(t.getEndTime(result).format()).toBe(
+        moment("2023-01-06 00:00").format(),
+      );
     });
   });
 });

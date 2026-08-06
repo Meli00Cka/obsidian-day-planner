@@ -1,6 +1,6 @@
 <script lang="ts">
   import { type Moment } from "moment";
-  import { get } from "svelte/store";
+  import { fromStore, get } from "svelte/store";
   import { slide } from "svelte/transition";
 
   import { getDateRangeContext } from "../../../context/date-range-context";
@@ -104,9 +104,15 @@
     const totalDays = currentDateRange.length;
     const pixelsPerDay = containerWidth / totalDays;
 
-    const indexOfDayHoveredOver = Math.floor(
-      (event.clientX - viewportToElOffsetX + multiDayRowRef.scrollLeft) /
-        pixelsPerDay,
+    const indexOfDayHoveredOver = Math.min(
+      Math.max(
+        Math.floor(
+          (event.clientX - viewportToElOffsetX + multiDayRowRef.scrollLeft) /
+            pixelsPerDay,
+        ),
+        0,
+      ),
+      totalDays - 1,
     );
 
     pointerDateTime.set({
@@ -114,6 +120,30 @@
       type: "date",
     });
   }
+
+  // The all-day row is a thin horizontal strip, unlike the full-height
+  // hourly timeline below it — far easier to drift outside its bounds
+  // with a stray vertical pixel while dragging mostly horizontally. The
+  // plain onpointermove above (bound directly to the row) stops firing
+  // the instant the pointer leaves it, which mid-drag looks like the
+  // interaction breaking. While an all-day task is actively being
+  // edited, also track at the window level so pointerDateTime keeps
+  // updating from wherever the cursor actually is.
+  const editOperationSignal = fromStore(editContext.editOperation);
+
+  $effect(() => {
+    const operation = editOperationSignal.current;
+
+    if (!operation?.task.isAllDayEvent || !multiDayRowRef) {
+      return;
+    }
+
+    window.addEventListener("pointermove", handlePointerMove);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+    };
+  });
 
   const { startResizing, resizeAction } = createResizeState();
 </script>

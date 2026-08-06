@@ -43,7 +43,12 @@ import {
   minutesToMoment,
   minutesToMomentOfDay,
 } from "./moment";
-import { deleteProps, updateScheduledPropInText } from "./props";
+import {
+  deleteProps,
+  removeStartDatePropFromText,
+  setStartDatePropInText,
+  updateScheduledPropInText,
+} from "./props";
 
 export function getEndMinutes(timeBlock: {
   startTime: Moment;
@@ -205,10 +210,32 @@ export function toString(timeBlock: WithDuration<EditableTimeBlock>) {
     ? removeTimeRange(getFirstLine(timeBlock.text))
     : replaceOrPrependTimeRange(getFirstLine(timeBlock.text), updatedTimestamp);
 
-  const updatedFirstLineText = updateScheduledPropInText(
+  // A genuinely multi-day all-day task spans more than one calendar day
+  // (internally, `end` is exclusive — one day past the inclusive due
+  // day). For those, 📅 marks the due day and 🛫 marks the start day,
+  // separately. For everything else — a plain timed task, or a
+  // single-day all-day task — there's only one meaningful day, and 📅
+  // alone marks it, same as it always has; any 🛫 left over from a task
+  // that used to be multi-day gets cleaned up.
+  const spansMultipleDays =
+    timeBlock.isAllDayEvent &&
+    getEndTime(timeBlock).diff(timeBlock.startTime, "days") > 1;
+
+  const dueDayKey = spansMultipleDays
+    ? getDayKey(getEndTime(timeBlock).clone().subtract(1, "day"))
+    : getDayKey(timeBlock.startTime);
+
+  const withUpdatedScheduledProp = updateScheduledPropInText(
     withUpdatedOrDeletedTimeRange,
-    getDayKey(timeBlock.startTime),
+    dueDayKey,
   );
+
+  const updatedFirstLineText = spansMultipleDays
+    ? setStartDatePropInText(
+        withUpdatedScheduledProp,
+        getDayKey(timeBlock.startTime),
+      )
+    : removeStartDatePropFromText(withUpdatedScheduledProp);
 
   return assembleListItemText(listTokens, updatedFirstLineText, timeBlock);
 }

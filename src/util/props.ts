@@ -4,11 +4,13 @@ import { z } from "zod";
 
 import { clockFormat, codeFence } from "../constants";
 import {
+  airplaneEmoji,
   keylessScheduledPropRegExp,
   propRegexp,
   scheduledPropRegExp,
   scheduledPropRegExps,
   shortScheduledPropRegExp,
+  startPropRegExp,
 } from "../regexp";
 
 import {
@@ -223,6 +225,40 @@ export function updateScheduledPropInText(text: string, dayKey: string) {
     .replace(shortScheduledPropRegExp, `$1${dayKey}`)
     .replace(scheduledPropRegExp, `$1${dayKey}$3`)
     .replace(keylessScheduledPropRegExp, `$1${dayKey}$3`);
+}
+
+export function hasStartDateProp(text: string) {
+  return startPropRegExp.test(text);
+}
+
+export function updateStartDatePropInText(text: string, dayKey: string) {
+  return text.replace(startPropRegExp, `$1${dayKey}`);
+}
+
+export function removeStartDatePropFromText(text: string) {
+  // Also swallow one leading space so removing the marker doesn't leave a
+  // double space where it used to sit.
+  return text.replace(new RegExp(`\\s*${startPropRegExp.source}`), "").trim();
+}
+
+// Sets a task's start-date (🛫) marker to `dayKey`, inserting it fresh
+// right before the scheduled/due-date marker if the task doesn't have one
+// yet (e.g. a single-day all-day task being resized into a multi-day
+// span for the first time).
+export function setStartDatePropInText(text: string, dayKey: string) {
+  if (hasStartDateProp(text)) {
+    return updateStartDatePropInText(text, dayKey);
+  }
+
+  const scheduledRegExp = scheduledPropRegExps.find((regExp) =>
+    regExp.test(text),
+  );
+
+  if (!scheduledRegExp) {
+    return appendText(text, `${airplaneEmoji} ${dayKey}`);
+  }
+
+  return text.replace(scheduledRegExp, `${airplaneEmoji} ${dayKey} $&`);
 }
 
 export function addTasksPluginProp(text: string, prop: string) {

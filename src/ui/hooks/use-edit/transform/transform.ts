@@ -78,16 +78,26 @@ export function transform(
       operation.mode === EditMode.RESIZE_FROM_TOP
     ) {
       const currentEnd = t.getEndTime(operation.task);
-      const newStart = pointerDateTime.dateTime.clone().startOf("day");
+      // Without this clamp, dragging the start handle past the due date
+      // doesn't just refuse to shrink further — it silently teleports the
+      // whole block to [pointerDate, pointerDate + 1 day], disconnected
+      // from the due date the user was dragging toward. Clamping the
+      // *start* itself (not just the resulting duration) keeps the due
+      // date as the anchor, matching how the RESIZE (end-edge) branch
+      // below already keeps the start date as its anchor.
+      const latestAllowedStart = currentEnd
+        .clone()
+        .subtract(minAllDayDurationMinutes, "minutes");
+      const requestedStart = pointerDateTime.dateTime.clone().startOf("day");
+      const newStart = requestedStart.isAfter(latestAllowedStart)
+        ? latestAllowedStart
+        : requestedStart;
 
       return result.with(indexOfEditedTask, {
         ...operation.task,
         isAllDayEvent: true,
         startTime: newStart,
-        durationMinutes: Math.max(
-          minAllDayDurationMinutes,
-          currentEnd.diff(newStart, "minutes"),
-        ),
+        durationMinutes: currentEnd.diff(newStart, "minutes"),
       });
     }
 

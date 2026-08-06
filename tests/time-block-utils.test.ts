@@ -1,12 +1,14 @@
 import { describe, expect, test } from "vitest";
 
 import { defaultSettingsForTests } from "../src/settings";
+import type { EditableTimeBlock, WithDuration } from "../src/time-block-types";
 import {
   create,
   createInboxTaskText,
   getDayKeysBetween,
   removeScheduledAndStartMarkers,
   removeTimeRangeAndAlarm,
+  toString,
 } from "../src/util/time-block-utils";
 
 function createNewTask(text: string) {
@@ -111,5 +113,119 @@ describe("removeScheduledAndStartMarkers", () => {
 
   test("Leaves text with no recognized markers untouched", () => {
     expect(removeScheduledAndStartMarkers("Buy milk")).toBe("Buy milk");
+  });
+});
+
+describe("toString", () => {
+  // Base shape shared by every case below — individual tests only
+  // override what's relevant to them.
+  function createEditedTask(
+    overrides: Partial<WithDuration<EditableTimeBlock>>,
+  ): WithDuration<EditableTimeBlock> {
+    return {
+      id: "id",
+      symbol: "-",
+      status: " ",
+      source: "dailyNoteDate",
+      path: "path",
+      position: {
+        start: { line: 0, col: 0, offset: 0 },
+        end: { line: 0, col: 0, offset: 0 },
+      },
+      isAllDayEvent: false,
+      startTime: window.moment("2026-08-05 09:00"),
+      durationMinutes: 60,
+      text: "- [ ] Task",
+      ...overrides,
+    } as WithDuration<EditableTimeBlock>;
+  }
+
+  test("A plain timed task keeps using startTime for the scheduled marker (regression)", () => {
+    const task = createEditedTask({
+      text: "Task 09:00 - 10:00 Meeting 📅 2026-08-01",
+      startTime: window.moment("2026-08-05 09:00"),
+      durationMinutes: 60,
+    });
+
+    expect(toString(task)).toBe(
+      "- [ ] Task 09:00 - 10:00 Meeting 📅 2026-08-05",
+    );
+  });
+
+  test("A single-day all-day task (no 🛫) just updates the date, and inserts no start marker", () => {
+    const task = createEditedTask({
+      isAllDayEvent: true,
+      text: "Task 📅 2026-08-01",
+      startTime: window.moment("2026-08-05 00:00"),
+      durationMinutes: 60,
+    });
+
+    expect(toString(task)).toBe("- [ ] Task 📅 2026-08-05");
+  });
+
+  test("Dragging a multi-day task shifts both the start and due markers together", () => {
+    // Original: 🛫 06 📅 08 (a 3-day span). Dragged 2 days earlier,
+    // preserving the span.
+    const task = createEditedTask({
+      isAllDayEvent: true,
+      text: "Task A 🛫 2026-08-06 📅 2026-08-08",
+      startTime: window.moment("2026-08-04 00:00"),
+      durationMinutes: 3 * 24 * 60,
+    });
+
+    expect(toString(task)).toBe("- [ ] Task A 🛫 2026-08-04 📅 2026-08-06");
+  });
+
+  test("Resizing from the start keeps the due date anchored", () => {
+    // Original: 🛫 04 📅 07. Start dragged to 05; due should stay put.
+    const task = createEditedTask({
+      isAllDayEvent: true,
+      text: "Task B 🛫 2026-08-04 📅 2026-08-07",
+      startTime: window.moment("2026-08-05 00:00"),
+      durationMinutes: window
+        .moment("2026-08-08")
+        .diff(window.moment("2026-08-05"), "minutes"),
+    });
+
+    expect(toString(task)).toBe("- [ ] Task B 🛫 2026-08-05 📅 2026-08-07");
+  });
+
+  test("Resizing from the due date keeps the start date anchored", () => {
+    // Original: 🛫 04 📅 05. Due stretched forward to 07.
+    const task = createEditedTask({
+      isAllDayEvent: true,
+      text: "Task D 🛫 2026-08-04 📅 2026-08-05",
+      startTime: window.moment("2026-08-04 00:00"),
+      durationMinutes: window
+        .moment("2026-08-08")
+        .diff(window.moment("2026-08-04"), "minutes"),
+    });
+
+    expect(toString(task)).toBe("- [ ] Task D 🛫 2026-08-04 📅 2026-08-07");
+  });
+
+  test("Shrinking a multi-day task down to a single day removes the start marker", () => {
+    // Original: 🛫 05 📅 07, resized down to exactly one day.
+    const task = createEditedTask({
+      isAllDayEvent: true,
+      text: "Task E 🛫 2026-08-05 📅 2026-08-07",
+      startTime: window.moment("2026-08-05 00:00"),
+      durationMinutes: 24 * 60,
+    });
+
+    expect(toString(task)).toBe("- [ ] Task E 📅 2026-08-05");
+  });
+
+  test("Stretching a single-day all-day task into a multi-day span inserts a start marker", () => {
+    const task = createEditedTask({
+      isAllDayEvent: true,
+      text: "Task F 📅 2026-08-05",
+      startTime: window.moment("2026-08-05 00:00"),
+      durationMinutes: window
+        .moment("2026-08-08")
+        .diff(window.moment("2026-08-05"), "minutes"),
+    });
+
+    expect(toString(task)).toBe("- [ ] Task F 🛫 2026-08-05 📅 2026-08-07");
   });
 });

@@ -39,6 +39,19 @@ describe("getSpan", () => {
     expect(getSpan(task)).toBe(1);
   });
 
+  test("A plain due-date-only task (1h placeholder duration) still gets a span of 1, not 0", () => {
+    // Mirrors the real output of obsidian-tasks-extension-service.ts for
+    // `- [ ] Task 📅 2026-01-01` with no time in the line: a 1-hour
+    // placeholder duration, well under 24h. A span of 0 is invalid CSS
+    // and silently breaks grid placement — see comment on getSpan.
+    const task = createLocalAllDayTask({
+      startTime: window.moment("2026-01-01"),
+      durationMinutes: 60,
+    });
+
+    expect(getSpan(task)).toBe(1);
+  });
+
   test("A task with no duration at all gets a span of 1", () => {
     expect(
       getSpan({

@@ -12,7 +12,14 @@ export function getSpan(task: TimeBlock) {
     return 1;
   }
 
-  return getDaySpanFromDurationMinutes(task);
+  // A day-diff floors instead of rounding, so any all-day task under 24h
+  // (e.g. a plain `📅 <date>` task with no time in the line, which gets a
+  // 1-hour placeholder duration — see obsidian-tasks-extension-service.ts)
+  // would otherwise compute to a span of 0. `grid-column: N / span 0` is
+  // an invalid CSS value, so the browser drops the whole grid-column
+  // declaration and falls back to auto-placement instead of erroring —
+  // which looks exactly like "task always lands in the leftmost column."
+  return Math.max(1, getDaySpanFromDurationMinutes(task));
 }
 
 export function getColumnIndex(task: TimeBlock, dateRange: Moment[]) {
