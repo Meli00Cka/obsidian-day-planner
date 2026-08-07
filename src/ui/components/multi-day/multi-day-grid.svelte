@@ -36,6 +36,7 @@
   import Timeline from "../timeline.svelte";
 
   import ColumnTracksOverlay from "./column-tracks-overlay.svelte";
+  import { getSpan } from "./multi-day-row-layout";
   import MultiDayRow from "./multi-day-row.svelte";
 
   const {
@@ -134,7 +135,11 @@
   $effect(() => {
     const operation = editOperationSignal.current;
 
-    if (!operation?.task.isAllDayEvent || !multiDayRowRef) {
+    if (
+      !operation?.task.isAllDayEvent ||
+      getSpan(operation.task) <= 1 ||
+      !multiDayRowRef
+    ) {
       return;
     }
 

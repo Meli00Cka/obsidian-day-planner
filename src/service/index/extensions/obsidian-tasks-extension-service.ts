@@ -114,7 +114,19 @@ export class ObsidianTasksExtensionService
         {
           ...result,
           start: scheduledDate.format(clockFormat),
-          end: scheduledDate.clone().add(1, "hour").format(clockFormat),
+          // Day-aligned, exclusive end — one day past the due day at
+          // midnight — matching the convention used for genuinely
+          // multi-day tasks below. A single-day all-day task is just a
+          // multi-day task with a span of one; giving it a different,
+          // non-day-aligned representation (e.g. a 1-hour placeholder)
+          // breaks any math that anchors off this end time, such as
+          // resizing the task's start date while keeping its due date
+          // fixed.
+          end: scheduledDate
+            .clone()
+            .add(1, "day")
+            .startOf("day")
+            .format(clockFormat),
           isAllDay: true,
         },
       ];

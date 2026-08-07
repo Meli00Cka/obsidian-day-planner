@@ -172,5 +172,30 @@ describe("all-day tasks", () => {
         moment("2023-01-06 00:00").format(),
       );
     });
+
+    test("dragging an all-day task down into the hourly timeline converts it to a normal-sized timed task", () => {
+      // Regression test: this used to preserve the task's original
+      // day-scale duration into the timed reflow logic, which produced a
+      // zero-duration task (visually "02:30 - 02:30") instead of
+      // something usable.
+      const { handlers, moveCursorTo, dayToDisplayedTasks } = setUp({
+        tasks: [multiDayTask],
+      });
+
+      handlers.handleGripMouseDown(multiDayTask, EditMode.DRAG);
+      moveCursorTo(moment("2023-01-01 14:00"), "dateTime");
+
+      expect(get(dayToDisplayedTasks)).toMatchObject({
+        [day.format("YYYY-MM-DD")]: {
+          withTime: [
+            {
+              isAllDayEvent: false,
+              startTime: moment("2023-01-01 14:00"),
+              durationMinutes: 30,
+            },
+          ],
+        },
+      });
+    });
   });
 });

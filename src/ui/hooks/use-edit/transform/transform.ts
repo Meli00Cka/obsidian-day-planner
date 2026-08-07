@@ -131,6 +131,26 @@ export function transform(
     });
   }
 
+  if (operation.task.isAllDayEvent) {
+    // The task was all-day when this edit started, but the pointer has
+    // now moved into the timed (hourly) area — the user is converting
+    // it into a normal timed task by dragging or resizing it down. Its
+    // original, day-scale duration doesn't make sense as a starting
+    // point for a timed block, and the general move/resize reflow logic
+    // below isn't meant for a block whose size changes by orders of
+    // magnitude mid-edit. Drop it in as a simple, fixed-size block at
+    // the pointer's position instead — same default duration a
+    // brand-new task gets, resizable normally afterwards.
+    result[indexOfEditedTask] = {
+      ...operation.task,
+      isAllDayEvent: false,
+      startTime: pointerDateTime.dateTime,
+      durationMinutes: settings.defaultDurationMinutes,
+    };
+
+    return result;
+  }
+
   result[indexOfEditedTask] = {
     ...operation.task,
     isAllDayEvent: false,

@@ -149,4 +149,23 @@ describe("ObsidianTasksExtensionService — multi-day tasks", () => {
       }),
     ]);
   });
+
+  test("A single-day all-day task's end is day-aligned, matching the multi-day convention", () => {
+    // Regression test: this used to be a 1-hour placeholder
+    // (`scheduledDate + 1 hour`), which doesn't line up with the
+    // exclusive, day-aligned `end` used for genuinely multi-day tasks
+    // (`dueDate + 1 day, at midnight`). That mismatch corrupted the
+    // due-date math whenever a single-day task got resized into a
+    // multi-day one.
+    const { planEntries } = service.forFile()(
+      createTaskListItem("Do the thing 📅 2026-01-05"),
+    );
+
+    expect(planEntries).toEqual([
+      expect.objectContaining({
+        start: "2026-01-05 00:00:00",
+        end: "2026-01-06 00:00:00",
+      }),
+    ]);
+  });
 });
