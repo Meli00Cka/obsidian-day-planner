@@ -4,6 +4,7 @@ import type { MetadataCache, Vault } from "obsidian";
 import type { Readable, Writable } from "svelte/store";
 
 import type { IcalParseTaskResult } from "./redux/ical/init-ical-listeners";
+import type { RecurringShadow } from "./redux/index/index-selectors";
 import { type AppDispatch, type RootState } from "./redux/store";
 import type { UseSelector } from "./redux/use-selector";
 import type { IndexService } from "./service/index/index-service";
@@ -75,6 +76,7 @@ export interface ObsidianContext {
     position: { line: number; col: number };
     contents: string;
   }) => Promise<void>;
+  materializeShadow: (shadow: RecurringShadow) => Promise<void>;
   dispatch: AppDispatch;
   useSelector: UseSelector<RootState>;
 }

@@ -2,6 +2,7 @@ import type { App } from "obsidian";
 import { isNotVoid } from "typed-assert";
 
 import { sortListsRecursivelyInMarkdown } from "./mdast/mdast";
+import type { RecurringShadow } from "./redux/index/index-selectors";
 import {
   createTransaction,
   getTaskDiffFromEditState,
@@ -17,6 +18,7 @@ import { type ConfirmationModalProps } from "./ui/confirmation-modal";
 import { EditMode } from "./ui/hooks/use-edit/types";
 import { SingleSuggestModal } from "./ui/SingleSuggestModal";
 import { applyScopedUpdates } from "./util/markdown";
+import { materializeShadow } from "./util/recurring-shadows";
 
 export async function getTextFromUser(props: {
   app: App;
@@ -58,6 +60,40 @@ export const createEditLineHandler =
 
     const transaction = createTransaction({
       updates: [update],
+      settings: props.settings(),
+    });
+
+    await props.transactionWriter.writeTransaction(transaction);
+
+    props.onConfirmed();
+  };
+
+/**
+ * A one-shot write, same shape as `createEditLineHandler` above — no
+ * live drag preview, just "compute the final result, write it." Reuses
+ * `mapTaskDiffToUpdates`'s existing "added task with a line destination"
+ * handling (the same path a confirmed copy-drag already goes through),
+ * so the actual text — recurrence stripped, date/time set to the
+ * occurrence being materialized — comes from the same `toString()` used
+ * everywhere else, not a one-off format.
+ */
+export const createMaterializeShadowHandler =
+  (props: {
+    settings: () => DayPlannerSettings;
+    periodicNotes: PeriodicNotes;
+    transactionWriter: TransactionWriter;
+    onConfirmed: () => void;
+  }) =>
+  async (shadow: RecurringShadow) => {
+    const task = materializeShadow(shadow);
+    const updates = mapTaskDiffToUpdates(
+      { added: [task] },
+      props.settings(),
+      props.periodicNotes,
+    );
+
+    const transaction = createTransaction({
+      updates,
       settings: props.settings(),
     });
 

@@ -12,6 +12,7 @@ import {
 } from "./constants";
 import {
   createEditLineHandler,
+  createMaterializeShadowHandler,
   createUpdateHandler,
   getTextFromUser,
 } from "./create-update-handler";
@@ -609,6 +610,13 @@ export default class DayPlanner extends Plugin {
       onConfirmed: this.undoNotice.show,
     });
 
+    const materializeShadow = createMaterializeShadowHandler({
+      settings: this.settings,
+      periodicNotes: this.periodicNotes,
+      transactionWriter: this.transactionWriter,
+      onConfirmed: this.undoNotice.show,
+    });
+
     // todo: clean up
     const editText: ObsidianContext["editText"] = ({
       initialText,
@@ -631,6 +639,7 @@ export default class DayPlanner extends Plugin {
       logEntryEditor: this.logEntryEditor,
       editText,
       editLine,
+      materializeShadow,
       workspaceFacade: this.workspaceFacade,
       initWeeklyView: this.initWeeklyLeaf,
       renderMarkdown: createRenderMarkdown(this.app),

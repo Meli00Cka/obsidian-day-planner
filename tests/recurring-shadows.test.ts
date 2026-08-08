@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 
 import type { RecurrenceRule } from "../src/util/recurrence";
-import { computeShadowOccurrences } from "../src/util/recurring-shadows";
+import {
+  computeShadowOccurrences,
+  materializeShadow,
+} from "../src/util/recurring-shadows";
 
 describe("computeShadowOccurrences", () => {
   test("Finds a single future occurrence of a timed recurring task", () => {
@@ -136,5 +139,79 @@ describe("computeShadowOccurrences", () => {
     });
 
     expect(result).toEqual([]);
+  });
+});
+
+describe("materializeShadow", () => {
+  test("Strips the recurrence clause and targets a line directly above the source", () => {
+    const shadow = {
+      text: "Shower ⏰ 15:10 - 16:40 #habit 🔁 every week on Saturday 📅 2026-08-08",
+      symbol: "-",
+      status: " ",
+      startTime: window.moment("2026-08-08 15:10"),
+      durationMinutes: 90,
+      isAllDayEvent: false,
+      path: "daily/2026-08-08.md",
+      position: {
+        start: { line: 4, col: 0, offset: 0 },
+        end: { line: 4, col: 80, offset: 80 },
+      },
+    };
+
+    const result = materializeShadow(shadow);
+
+    expect(result.text).toBe("Shower ⏰ 15:10 - 16:40 #habit 📅 2026-08-08");
+    expect(result.symbol).toBe("-");
+    expect(result.status).toBe(" ");
+    expect(result.startTime).toEqual(window.moment("2026-08-08 15:10"));
+    expect(result.durationMinutes).toBe(90);
+    expect(result.isAllDayEvent).toBe(false);
+    expect(result.source).toBe("unwritten");
+    expect(result.destination).toEqual({
+      type: "line",
+      path: "daily/2026-08-08.md",
+      line: 4,
+    });
+  });
+
+  test("Only strips recurrence from the first line, preserving sub-content", () => {
+    const shadow = {
+      text: "Water plants 🔁 every day\nSome note underneath",
+      symbol: "-",
+      status: " ",
+      startTime: window.moment("2026-08-10"),
+      durationMinutes: 60,
+      isAllDayEvent: true,
+      path: "Inbox.md",
+      position: {
+        start: { line: 0, col: 0, offset: 0 },
+        end: { line: 0, col: 30, offset: 30 },
+      },
+    };
+
+    const result = materializeShadow(shadow);
+
+    expect(result.text).toBe("Water plants\nSome note underneath");
+  });
+
+  test("Gives every materialized task a fresh, distinct id", () => {
+    const shadow = {
+      text: "Water plants 🔁 every day",
+      symbol: "-",
+      status: " ",
+      startTime: window.moment("2026-08-10"),
+      durationMinutes: 60,
+      isAllDayEvent: true,
+      path: "Inbox.md",
+      position: {
+        start: { line: 0, col: 0, offset: 0 },
+        end: { line: 0, col: 30, offset: 30 },
+      },
+    };
+
+    const first = materializeShadow(shadow);
+    const second = materializeShadow(shadow);
+
+    expect(first.id).not.toBe(second.id);
   });
 });

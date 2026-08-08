@@ -1,4 +1,5 @@
 import type { Moment } from "moment";
+import type { Pos } from "obsidian";
 import { isNotVoid } from "typed-assert";
 
 import { addHorizontalPlacing } from "../../overlap/overlap";
@@ -247,6 +248,14 @@ export interface RecurringShadow {
   startTime: Moment;
   durationMinutes: number;
   isAllDayEvent: boolean;
+  /**
+   * Where the *source* recurring task lives — not a real position of the
+   * shadow itself, which doesn't have one. Carried here so materializing
+   * a shadow (writing a real task one line above the source) doesn't
+   * need a separate lookup back to the source at click time.
+   */
+  path: string;
+  position: Pos;
 }
 
 /**
@@ -294,6 +303,8 @@ export function computeRecurringShadows(
         status: " ",
         sourceTaskId: planEntry.id,
         source: "recurringShadow" as const,
+        path: listItemEntry.path,
+        position: listItemEntry.position,
         ...occurrence,
       }),
     );

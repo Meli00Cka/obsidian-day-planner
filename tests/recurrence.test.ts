@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import { getNextOccurrence, parseRecurrenceRule } from "../src/util/recurrence";
+import {
+  getNextOccurrence,
+  parseRecurrenceRule,
+  stripRecurrenceRule,
+} from "../src/util/recurrence";
 
 describe("parseRecurrenceRule", () => {
   test("Parses 'every day'", () => {
@@ -220,5 +224,27 @@ describe("getNextOccurrence", () => {
     );
 
     expect(next.format("YYYY-MM-DD")).toBe("2026-01-12");
+  });
+});
+
+describe("stripRecurrenceRule", () => {
+  test("Removes the recurrence clause and the space that was around it", () => {
+    expect(
+      stripRecurrenceRule(
+        "Shower ⏰ 15:10 - 16:40 #habit 🔁 every week on Saturday 📅 2026-08-08",
+      ),
+    ).toBe("Shower ⏰ 15:10 - 16:40 #habit 📅 2026-08-08");
+  });
+
+  test("Handles the recurrence clause at the very end of the line", () => {
+    expect(
+      stripRecurrenceRule("Water plants 📅 2026-08-08 🔁 every 3 days"),
+    ).toBe("Water plants 📅 2026-08-08");
+  });
+
+  test("Leaves a line with no recurrence clause untouched", () => {
+    expect(stripRecurrenceRule("Water plants 📅 2026-08-08")).toBe(
+      "Water plants 📅 2026-08-08",
+    );
   });
 });

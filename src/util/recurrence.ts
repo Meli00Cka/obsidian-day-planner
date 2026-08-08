@@ -142,3 +142,14 @@ export function getNextOccurrence(rule: RecurrenceRule, fromDate: Moment) {
 
   return fromDate.clone().add(rule.interval, rule.unit);
 }
+
+/**
+ * Removes the whole 🔁 clause (marker + rule text) from a task's first
+ * line, collapsing the leftover double space where it used to sit. Used
+ * when materializing a real, non-recurring task out of a shadow — the
+ * result should read exactly like the source task minus the recurrence,
+ * not like the source task with an empty gap in it.
+ */
+export function stripRecurrenceRule(line: string) {
+  return line.replace(recurrenceRuleRegExp, "").replace(/ {2,}/g, " ").trim();
+}

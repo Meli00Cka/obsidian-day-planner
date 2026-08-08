@@ -1,7 +1,11 @@
 import type { Moment } from "moment";
+import type { Pos } from "obsidian";
 
+import type { UnwrittenTimeBlock, WithDuration } from "../time-block-types";
+
+import { getId } from "./id";
 import type { RecurrenceRule } from "./recurrence";
-import { getNextOccurrence } from "./recurrence";
+import { getNextOccurrence, stripRecurrenceRule } from "./recurrence";
 import * as t from "./time-block-utils";
 
 export interface ShadowSourceTask {
@@ -14,6 +18,53 @@ export interface ShadowOccurrence {
   startTime: Moment;
   durationMinutes: number;
   isAllDayEvent: boolean;
+}
+
+/**
+ * What `materializeShadow` needs from a shadow. Deliberately a structural
+ * shape rather than importing `RecurringShadow` from `index-selectors.ts`
+ * — that file already imports from this one, so importing back would be
+ * a real circular dependency. `RecurringShadow` satisfies this shape as
+ * long as it carries `path`/`position`.
+ */
+export interface MaterializableShadow extends ShadowOccurrence {
+  text: string;
+  symbol: string;
+  status: string;
+  path: string;
+  position: Pos;
+}
+
+/**
+ * Turns a shadow into a real, non-recurring task ready to be written one
+ * line above the source recurring task: same text minus the 🔁 clause,
+ * same time/date as the specific occurrence the shadow was previewing.
+ * Deliberately does not touch the source line at all — this only
+ * *describes* a new line, matching `copy()`'s shape below (`source:
+ * "unwritten"`, a `{ type: "line" }` destination), so it flows through
+ * the exact same, already-tested write pipeline copies and new tasks do.
+ */
+export function materializeShadow(
+  shadow: MaterializableShadow,
+): WithDuration<UnwrittenTimeBlock> {
+  const [firstLine, ...rest] = shadow.text.split("\n");
+  const text = [stripRecurrenceRule(firstLine), ...rest].join("\n");
+
+  return {
+    text,
+    symbol: shadow.symbol,
+    status: shadow.status,
+    startTime: shadow.startTime,
+    durationMinutes: shadow.durationMinutes,
+    isAllDayEvent: shadow.isAllDayEvent,
+    source: "unwritten",
+    destination: {
+      type: "line",
+      path: shadow.path,
+      line: shadow.position.start.line,
+    },
+    id: getId(),
+  };
 }
 
 // Defensive cap so a pathological input (shouldn't happen with a validly
