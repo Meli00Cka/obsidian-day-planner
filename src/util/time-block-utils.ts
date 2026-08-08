@@ -4,7 +4,7 @@ import { get } from "svelte/store";
 
 import { bullet, defaultDayFormat } from "../constants";
 import { settings } from "../global-store/settings";
-import { replaceOrPrependTimeRange } from "../parser/parser";
+import { insertOrReplaceTimeRange } from "../parser/parser";
 import {
   obsidianBlockIdRegExp,
   shortScheduledPropRegExp,
@@ -208,7 +208,11 @@ export function toString(timeBlock: WithDuration<EditableTimeBlock>) {
 
   const withUpdatedOrDeletedTimeRange = timeBlock.isAllDayEvent
     ? removeTimeRange(getFirstLine(timeBlock.text))
-    : replaceOrPrependTimeRange(getFirstLine(timeBlock.text), updatedTimestamp);
+    : insertOrReplaceTimeRange(
+        getFirstLine(timeBlock.text),
+        updatedTimestamp,
+        get(settings).newTaskFormat,
+      );
 
   // A genuinely multi-day all-day task spans more than one calendar day
   // (internally, `end` is exclusive — one day past the inclusive due

@@ -7,7 +7,7 @@ exports[`Editing > Daily notes > * Moves a nested task with text between notes
   "fixtures/fixture-vault/2025-07-20.md": "
 + # Day planner
 + 
-+ - [ ] 17:00 - 17:30 Child task
++ - [ ] ⏰ 17:00 - 17:30 Child task
 +   Child text
 +     - Child list item without time
 ",
@@ -35,7 +35,7 @@ exports[`Editing > Daily notes > Creates tasks in the daily note when configured
   "fixtures/fixture-vault/2025-07-20.md": "
 + # Day planner
 + 
-+ - [ ] 13:00 - 14:00 Text input
++ - [ ] ⏰ 13:00 - 14:00 Text input
 ",
 }
 `;
@@ -92,7 +92,7 @@ exports[`Editing > Dataview > Schedules tasks ('brackets') 1`] = `
 {
   "fixtures/fixture-vault/tasks.md": "
 - - [ ] Task with Dataview \`scheduled\` prop in brackets [scheduled:: 2025-07-19]
-+ - [ ] 13:00 - 13:30 Task with Dataview \`scheduled\` prop in brackets [scheduled:: 2025-07-19]
++ - [ ] Task with Dataview \`scheduled\` prop in brackets ⏰ 13:00 - 13:30 [scheduled:: 2025-07-19]
 ",
 }
 `;
@@ -101,7 +101,7 @@ exports[`Editing > Dataview > Schedules tasks ('parens') 1`] = `
 {
   "fixtures/fixture-vault/tasks.md": "
 - - [ ] Task with Dataview \`scheduled\` prop in parens (scheduled:: 2025-07-19)
-+ - [ ] 13:00 - 13:30 Task with Dataview \`scheduled\` prop in parens (scheduled:: 2025-07-19)
++ - [ ] Task with Dataview \`scheduled\` prop in parens ⏰ 13:00 - 13:30 (scheduled:: 2025-07-19)
 ",
 }
 `;
@@ -128,7 +128,7 @@ exports[`Editing > Obsidian-tasks > Schedules tasks 1`] = `
 {
   "fixtures/fixture-vault/tasks.md": "
 - - [x] Task without time ⏳ 2025-07-19
-+ - [x] 13:00 - 13:30 Task without time ⏳ 2025-07-19
++ - [x] Task without time ⏰ 13:00 - 13:30 ⏳ 2025-07-19
 ",
 }
 `;

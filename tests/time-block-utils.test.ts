@@ -228,4 +228,20 @@ describe("toString", () => {
 
     expect(toString(task)).toBe("- [ ] Task F 🛫 2026-08-05 📅 2026-08-07");
   });
+
+  test("Converting an all-day task to timed inserts the configured ⏰ marker before the due date, not a bare-prepended range (regression)", () => {
+    // Mirrors what transform.ts's all-day-to-timed branch actually
+    // produces: isAllDayEvent flips to false, startTime becomes the
+    // pointer's timed position, durationMinutes becomes the default —
+    // but the task's text still has no existing time marker, only the
+    // 📅 it had while it was all-day.
+    const task = createEditedTask({
+      isAllDayEvent: false,
+      text: "Task G 📅 2026-08-05",
+      startTime: window.moment("2026-08-05 09:00"),
+      durationMinutes: 30,
+    });
+
+    expect(toString(task)).toBe("- [ ] Task G ⏰ 09:00 - 09:30 📅 2026-08-05");
+  });
 });
