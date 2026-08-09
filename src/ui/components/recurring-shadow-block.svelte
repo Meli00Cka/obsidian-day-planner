@@ -12,7 +12,16 @@
 
   const { shadow }: { shadow: RecurringShadow } = $props();
 
-  const { listItem } = $derived(toRenderableMarkdown(shadow));
+  // Shadows render as plain text (below), not through Obsidian's own
+  // markdown renderer — unlike a real task, where the same `- [ ]`
+  // prefix becomes an actual clickable checkbox element. Rendered as
+  // plain text, that prefix would just show up as literal characters,
+  // so it's always stripped here regardless of the shadow's own
+  // `status` — a display-only override, the real `shadow` object
+  // (status included) still goes to `materializeShadow` unchanged.
+  const { listItem } = $derived(
+    toRenderableMarkdown({ ...shadow, status: undefined }),
+  );
 
   const { materializeShadow } = getObsidianContext();
 </script>

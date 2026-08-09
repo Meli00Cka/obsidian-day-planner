@@ -8,6 +8,7 @@ import {
   getDayKeysBetween,
   removeScheduledAndStartMarkers,
   removeTimeRangeAndAlarm,
+  toRenderableMarkdown,
   toString,
 } from "../src/util/time-block-utils";
 
@@ -243,5 +244,47 @@ describe("toString", () => {
     });
 
     expect(toString(task)).toBe("- [ ] Task G ⏰ 09:00 - 09:30 📅 2026-08-05");
+  });
+});
+
+describe("toRenderableMarkdown", () => {
+  test("Keeps the list token and checkbox when status is set — a real task renders this through Obsidian's own markdown renderer, where it becomes an actual clickable checkbox", () => {
+    const result = toRenderableMarkdown({
+      text: "Shower ⏰ 15:10 - 16:40 #habit",
+      symbol: "-",
+      status: " ",
+    });
+
+    expect(result.listItem).toBe("- [ ] Shower #habit");
+  });
+
+  test("Strips the list token and checkbox when status is undefined", () => {
+    const result = toRenderableMarkdown({
+      text: "Shower ⏰ 15:10 - 16:40 #habit",
+      symbol: "-",
+      status: undefined,
+    });
+
+    expect(result.listItem).toBe("Shower #habit");
+  });
+
+  test("Strips an asterisk bullet the same way as a dash (regression: shadow display previously always kept '- [ ]', regardless of bullet style)", () => {
+    const result = toRenderableMarkdown({
+      text: "Water plants",
+      symbol: "*",
+      status: undefined,
+    });
+
+    expect(result.listItem).toBe("Water plants");
+  });
+
+  test("Keeps the checkbox for a checked task too, not just an unchecked one", () => {
+    const result = toRenderableMarkdown({
+      text: "Water plants",
+      symbol: "+",
+      status: "x",
+    });
+
+    expect(result.listItem).toBe("+ [x] Water plants");
   });
 });
