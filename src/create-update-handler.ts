@@ -13,6 +13,7 @@ import {
 import type { PeriodicNotes } from "./service/periodic-notes";
 import type { VaultFacade } from "./service/vault-facade";
 import type { DayPlannerSettings } from "./settings";
+import type { PlanTimeBlock } from "./time-block-types";
 import type { OnUpdateFn } from "./types";
 import { type ConfirmationModalProps } from "./ui/confirmation-modal";
 import { EditMode } from "./ui/hooks/use-edit/types";
@@ -88,6 +89,36 @@ export const createMaterializeShadowHandler =
     const task = materializeShadow(shadow);
     const updates = mapTaskDiffToUpdates(
       { added: [task] },
+      props.settings(),
+      props.periodicNotes,
+    );
+
+    const transaction = createTransaction({
+      updates,
+      settings: props.settings(),
+    });
+
+    await props.transactionWriter.writeTransaction(transaction);
+
+    props.onConfirmed();
+  };
+
+/**
+ * Same one-shot shape as the two handlers above — reuses the existing
+ * "deleted" branch of `mapTaskDiffToUpdates`, which the drag/resize
+ * confirm flow already relies on for a task that gets dragged out of
+ * bounds, so the actual line-removal logic is already tested.
+ */
+export const createDeleteTaskHandler =
+  (props: {
+    settings: () => DayPlannerSettings;
+    periodicNotes: PeriodicNotes;
+    transactionWriter: TransactionWriter;
+    onConfirmed: () => void;
+  }) =>
+  async (task: PlanTimeBlock) => {
+    const updates = mapTaskDiffToUpdates(
+      { deleted: [task] },
       props.settings(),
       props.periodicNotes,
     );
