@@ -503,8 +503,29 @@ export function createIndexListener(props: {
         const metadata = metadataCache.getCache(path);
 
         // todo: this is a leak: the orchestrator knows about indexer specifics
+        //
+        // A file with no list items and no frontmatter has nothing for
+        // any index service to contribute — but it may well have HAD
+        // something before this re-index (e.g. its only task just got
+        // deleted). Returning an explicit, empty `FileIndex` here rather
+        // than `undefined` matters: `undefined` gets filtered out below,
+        // which means this path never reaches the `filesIndexed`
+        // reducer at all, which means any of its stale entries from
+        // before never get cleared — a real task disappears from the
+        // file but its block keeps rendering on the calendar forever,
+        // surviving even a full manual re-index, since re-indexing goes
+        // through this exact same path. Returning a defined-but-empty
+        // result still lets us skip the file read below, at zero extra
+        // cost, while still visiting the path so the reducer can clear
+        // it out like any other change.
         if (!metadata?.listItems && !metadata?.frontmatter) {
-          return undefined;
+          return {
+            path,
+            taskEntries: [],
+            fileEntries: [],
+            logEntries: [],
+            planEntries: [],
+          };
         }
 
         const file = vault.getFileByPath(path);

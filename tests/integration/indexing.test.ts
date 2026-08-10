@@ -118,6 +118,39 @@ describe("Indexing", () => {
     });
   });
 
+  test("Clears stale entries when the last task in a file is deleted (regression: ghost blocks)", async () => {
+    // Real Obsidian omits `listItems` (and `frontmatter`) from a file's
+    // cached metadata entirely once it has none left — it's not an
+    // empty array, the key is just absent. That distinction matters: the
+    // indexer's own "nothing to index here" check (`!metadata?.listItems
+    // && !metadata?.frontmatter`) only fires for the *absent* case, not
+    // for an explicit `[]` (see the "Replaces old entries" case above,
+    // which deliberately uses `[]` and isn't affected by this). This is
+    // exactly what happens when a file's only task gets deleted and it
+    // has no frontmatter — reproducing that precisely is the point of
+    // this test, not a simplification of it.
+    const { getState, dispatch, metadataCache } = await setUp();
+
+    const filePath = "fixtures/fixture-vault/test.md";
+
+    expect(selectEntriesForPath(getState(), filePath).length).toBeGreaterThan(
+      0,
+    );
+
+    const cache = metadataCache.getCache(filePath);
+
+    isNotVoid(cache, "Invalid test state");
+
+    delete cache.listItems;
+    delete cache.frontmatter;
+
+    dispatch(indexRequested([filePath]));
+
+    await vi.waitFor(() => {
+      expect(selectEntriesForPath(getState(), filePath)).toHaveLength(0);
+    });
+  });
+
   test("Returns truncated active log entries for today's range", async () => {
     const { getState } = await setUp();
     const now = window.moment();
