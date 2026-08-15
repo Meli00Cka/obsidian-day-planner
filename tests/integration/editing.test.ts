@@ -74,6 +74,46 @@ describe("Editing", () => {
       expect(getPathToDiff(vault.initialState, vault.state)).toMatchSnapshot();
     });
 
+    test("Creates a task in an Inbox that has YAML frontmatter, without touching the frontmatter (regression)", async () => {
+      // The bug this guards against: a full mdast parse/reserialize
+      // round-trip of the whole file doesn't recognize frontmatter as
+      // special. A YAML list inside it (like `tags:` here) gets
+      // misread as a markdown list, so a naive "prepend to the first
+      // list" insert lands *inside* the frontmatter block — and even
+      // where it doesn't, re-serializing the whole document rewrites
+      // things it shouldn't touch at all, like turning the frontmatter's
+      // `---` delimiters into `***` (mdast-util-to-markdown's default
+      // thematic-break style). The fix inserts as a plain new line, so
+      // nothing outside that one line is ever re-parsed or rewritten.
+      const { editContext, moveCursorTo, vault } = await setUp({
+        visibleDays: ["2025-07-19", "2025-07-20"],
+        settings: {
+          ...defaultSettingsForTests,
+          inboxPath: "fixtures/fixture-vault/inbox-with-frontmatter.md",
+        },
+      });
+
+      moveCursorTo(window.moment("2025-07-20 13:00"));
+      editContext.handlers.handleContainerMouseDown();
+      moveCursorTo(window.moment("2025-07-20 14:00"));
+
+      await editContext.confirmEdit();
+
+      const file = vault.getFileByPath(
+        "fixtures/fixture-vault/inbox-with-frontmatter.md",
+      );
+
+      expect(file.contents).toBe(`---
+tags:
+  - inbox
+  - personal
+---
+
+- [ ] Text input ⏰ 13:00 - 14:00 📅 2025-07-20
+- [ ] Existing task
+`);
+    });
+
     test("Creates tasks in the daily note when configured to", async () => {
       const { editContext, moveCursorTo, vault } = await setUp({
         visibleDays: ["2025-07-19", "2025-07-20"],

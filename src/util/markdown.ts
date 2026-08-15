@@ -131,6 +131,45 @@ export function applyScopedUpdates(
   return beforeHeading.concat(updated, afterHeading).join("\n");
 }
 
+/**
+ * Where a line should be inserted so a new Inbox task always ends up at
+ * the top, without the file ever going through mdast at all — no
+ * parse/reserialize round-trip means nothing else in the file (YAML
+ * frontmatter, tags, unrelated formatting) is at risk of being rewritten
+ * by it, which is the whole reason this exists instead of reusing the
+ * scoped-mdast mechanism above. "Top" means right before the first
+ * existing list item, after skipping frontmatter if there is any — a
+ * file with no list yet gets the new task at that same starting point.
+ */
+export function getInboxInsertionLine(lines: string[]) {
+  const searchStart = getFrontmatterEnd(lines);
+
+  const firstListItemIndex = lines
+    .slice(searchStart)
+    .findIndex((line) => listTokenWithSpacesRegExp.test(line));
+
+  return firstListItemIndex === -1
+    ? searchStart
+    : searchStart + firstListItemIndex;
+}
+
+/**
+ * Index of the line right after a file's closing frontmatter `---`, or 0
+ * if the file doesn't start with frontmatter (or the frontmatter has no
+ * closing delimiter, which isn't valid frontmatter to begin with).
+ */
+function getFrontmatterEnd(lines: string[]) {
+  if (lines[0]?.trim() !== "---") {
+    return 0;
+  }
+
+  const closingIndex = lines
+    .slice(1)
+    .findIndex((line) => line.trim() === "---");
+
+  return closingIndex === -1 ? 0 : closingIndex + 2;
+}
+
 function findHeadingInLine(line: string) {
   const headingMatch = line.match(headingRegExp);
 

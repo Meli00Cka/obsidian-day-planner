@@ -8,7 +8,6 @@ import {
   fromMarkdown,
   insertListItemUnderHeading,
   isListItem,
-  prependListItem,
   toMarkdown,
 } from "../mdast/mdast";
 import type { DayPlannerSettings } from "../settings";
@@ -17,7 +16,11 @@ import type {
   PlanTimeBlock,
   UnwrittenTimeBlock,
 } from "../time-block-types";
-import { applyScopedUpdates, getFirstLine } from "../util/markdown";
+import {
+  applyScopedUpdates,
+  getFirstLine,
+  getInboxInsertionLine,
+} from "../util/markdown";
 import * as t from "../util/time-block-utils";
 
 import type { PeriodicNotes } from "./periodic-notes";
@@ -54,17 +57,19 @@ export interface Updated extends RangeOperation {
 export interface Created extends UpdateBase {
   type: "created";
   contents: string;
-  target: number;
+  /**
+   * A plain line number for a known, fixed position (e.g. a copy
+   * inserted right below the task it came from). A function instead,
+   * given the file's current lines, when the position genuinely can't
+   * be known before the file is actually read — e.g. inserting into the
+   * Inbox needs to skip any frontmatter and find the current first list
+   * item, neither of which we have until this update actually runs.
+   */
+  target: number | ((lines: string[]) => number);
 }
 
 interface MdastUpdate extends UpdateBase {
   type: "mdast";
-  /**
-   * Whether this update should be confined to the `plannerHeading` section
-   * of the file (daily notes) or applied to the whole document (Inbox.md,
-   * which has no heading concept).
-   */
-  scoped: boolean;
   updateFn: (root: Root) => Root;
 }
 
@@ -96,7 +101,12 @@ function applyRangeUpdate(lines: string[], rangeUpdate: RangeUpdate) {
   const result = lines.slice();
 
   if (rangeUpdate.type === "created") {
-    result.splice(rangeUpdate.target, 0, rangeUpdate.contents);
+    const target =
+      typeof rangeUpdate.target === "function"
+        ? rangeUpdate.target(result)
+        : rangeUpdate.target;
+
+    result.splice(target, 0, rangeUpdate.contents);
 
     return result;
   }
@@ -145,20 +155,11 @@ export function createTransaction(props: {
         .reduce(applyRangeUpdate, lines)
         .join("\n");
 
-      const unscopedMdastUpdates = mdastUpdates.filter(
-        (update) => !update.scoped,
-      );
-      const scopedMdastUpdates = mdastUpdates.filter((update) => update.scoped);
-
-      if (unscopedMdastUpdates.length > 0) {
-        result = applyMdastUpdates(result, unscopedMdastUpdates);
-      }
-
-      if (scopedMdastUpdates.length > 0) {
+      if (mdastUpdates.length > 0) {
         result = applyScopedUpdates(
           result,
           settings.plannerHeading,
-          (contents) => applyMdastUpdates(contents, scopedMdastUpdates),
+          (contents) => applyMdastUpdates(contents, mdastUpdates),
           { createHeading: true, settings },
         );
       }
@@ -271,7 +272,6 @@ function createInsertUnderHeadingUpdate(props: {
 
   return {
     type: "mdast",
-    scoped: true,
     path: periodicNotes.createDailyNotePath(task.startTime),
     updateFn: (root: Root) => {
       const taskRoot = fromMarkdown(contents);
@@ -294,18 +294,10 @@ function createInsertIntoInboxUpdate(
   settings: DayPlannerSettings,
 ): Update {
   return {
-    type: "mdast",
-    scoped: false,
+    type: "created",
     path: settings.inboxPath,
-    updateFn: (root: Root) => {
-      const taskRoot = fromMarkdown(contents);
-      const listItemToInsert = findFirst(taskRoot, checkListItem);
-
-      isNotVoid(listItemToInsert);
-      isListItem(listItemToInsert);
-
-      return prependListItem(root, listItemToInsert);
-    },
+    contents,
+    target: getInboxInsertionLine,
   };
 }
 
