@@ -13,6 +13,7 @@ import type {
 import type { OnEditAbortedFn, OnUpdateFn, PointerDateTime } from "../../types";
 import { getUpdateTrigger } from "../../util/store";
 
+import { useCustomReminders } from "./use-custom-reminders";
 import { useEditContext } from "./use-edit/use-edit-context";
 import { useNewlyStartedTasks } from "./use-newly-started-tasks";
 
@@ -77,9 +78,16 @@ export function useTasks(props: {
     currentTime,
   });
 
+  const dueCustomReminders = useCustomReminders({
+    settings: settingsStore,
+    tasksWithTimeForToday,
+    currentTime,
+  });
+
   return {
     tasksWithTimeForToday,
     editContext,
     newlyStartedTasks,
+    dueCustomReminders,
   };
 }

@@ -96,3 +96,20 @@ export const propRegexp = /\[([^\]]+)::([^\]]+)]/g;
 export const dashOrNumberWithMultipleSpaces = /(-|\d+[.)])\s+/g;
 export const escapedSquareBracket = /\\\[/g;
 export const escapedUnderscore = /\\_/g;
+
+// A cluster of glued-together reminder offsets right after a time range —
+// e.g. " -5m+1h" or " O-5m+10m". The leading whitespace is required (it's
+// what separates the cluster from the time range itself), but there must
+// be no whitespace *within* the cluster. Group 1 = the single leading o/O
+// exclusivity flag, if present. Group 2 = the offset tokens themselves.
+// "mo" (months) is checked before "m" (minutes) in the token pattern so
+// "5mo" isn't misread as "5m" followed by a stray "o".
+const reminderOffsetToken = "[+-]\\d+(?:mo|m|h|d|y)";
+
+export const reminderOffsetClusterRegExp = new RegExp(
+  `^\\s+([oO])?((?:${reminderOffsetToken})+)`,
+);
+export const reminderOffsetTokenRegExp = new RegExp(
+  "([+-])(\\d+)(mo|m|h|d|y)",
+  "g",
+);

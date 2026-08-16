@@ -80,7 +80,10 @@ import { createEnvironmentHooks } from "./util/create-environment-hooks";
 import { createRenderMarkdown } from "./util/create-render-markdown";
 import { createShowPreview } from "./util/create-show-preview";
 import { runWithNoticeOnError } from "./util/effect";
-import { notifyAboutStartedTasks } from "./util/notify-about-started-tasks";
+import {
+  notifyAboutDueReminders,
+  notifyAboutStartedTasks,
+} from "./util/notify-about-started-tasks";
 import { createBackgroundBatchScheduler } from "./util/scheduler";
 
 export default class DayPlanner extends Plugin {
@@ -514,7 +517,12 @@ export default class DayPlanner extends Plugin {
     const dateRanges = useDateRanges();
     const visibleDays = useVisibleDays(dateRanges.ranges);
 
-    const { tasksWithTimeForToday, editContext, newlyStartedTasks } = useTasks({
+    const {
+      tasksWithTimeForToday,
+      editContext,
+      newlyStartedTasks,
+      dueCustomReminders,
+    } = useTasks({
       onUpdate,
       onEditAborted,
       periodicNotes: this.periodicNotes,
@@ -564,6 +572,11 @@ export default class DayPlanner extends Plugin {
     this.register(
       newlyStartedTasks.subscribe((value) =>
         notifyAboutStartedTasks(value, this.settings()),
+      ),
+    );
+    this.register(
+      dueCustomReminders.subscribe((value) =>
+        notifyAboutDueReminders(value, this.settings()),
       ),
     );
     this.addCommand({
