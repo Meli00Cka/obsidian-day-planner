@@ -6,6 +6,7 @@ import {
   create,
   createInboxTaskText,
   getDayKeysBetween,
+  getOneLineSummary,
   removeScheduledAndStartMarkers,
   removeTimeRangeAndAlarm,
   toRenderableMarkdown,
@@ -286,5 +287,64 @@ describe("toRenderableMarkdown", () => {
     });
 
     expect(result.listItem).toBe("+ [x] Water plants");
+  });
+});
+
+describe("getOneLineSummary", () => {
+  function createTask(text: string) {
+    return {
+      id: "id",
+      symbol: "-",
+      status: " ",
+      source: "dailyNoteDate" as const,
+      path: "path",
+      position: {
+        start: { line: 0, col: 0, offset: 0 },
+        end: { line: 0, col: 0, offset: 0 },
+      },
+      isAllDayEvent: false,
+      startTime: window.moment("2026-08-16 10:52"),
+      durationMinutes: 48,
+      text,
+    };
+  }
+
+  // Reproduces the exact tasks from a live bug report: notification text
+  // was showing the due date, plus the time range twice — once because
+  // it was still embedded in the summary (the default template puts
+  // {task} before {time}, not after, so the old start-of-line-only
+  // stripping never touched it), once because the timestamp is also
+  // appended separately when building the notification.
+
+  test("Strips the due date and the time range wherever it appears, not just at the start of the line", () => {
+    expect(
+      getOneLineSummary(createTask("A ⏰ 10:52 - 11:40 📅 2026-08-16")),
+    ).toBe("A");
+  });
+
+  test("Strips an additive reminder offset cluster along with the time range", () => {
+    expect(
+      getOneLineSummary(createTask("B ⏰ 10:52 - 11:40 -1m 📅 2026-08-16")),
+    ).toBe("B");
+  });
+
+  test("Strips an exclusive reminder offset cluster along with the time range", () => {
+    expect(
+      getOneLineSummary(createTask("C ⏰ 10:52 - 11:40 o-1m 📅 2026-08-16")),
+    ).toBe("C");
+  });
+
+  test("Leaves other content — tags, block IDs — untouched", () => {
+    expect(
+      getOneLineSummary(createTask("D ⏰ 10:52 - 11:40 #tag 📅 2026-08-16")),
+    ).toBe("D #tag");
+  });
+
+  test("Only takes the first line, ignoring any sub-content", () => {
+    expect(
+      getOneLineSummary(
+        createTask("Task ⏰ 10:52 - 11:40\nSome note underneath"),
+      ),
+    ).toBe("Task");
   });
 });

@@ -6,25 +6,40 @@ import type { DueReminder, ReminderOffset } from "../util/reminder-offsets";
 import { getMinutesSinceMidnight } from "./moment";
 import { createTimestamp, getOneLineSummary } from "./time-block-utils";
 
-export function notifyAboutStartedTasks(
-  timeBlocks: WithDuration<TimeBlock>[],
+function buildTaskNotificationBody(
+  timeBlock: WithDuration<TimeBlock>,
   settings: DayPlannerSettings,
 ) {
-  if (typeof Notification === "undefined" || timeBlocks.length === 0) {
-    return;
-  }
-
-  const firstTimeBlock = timeBlocks[0];
-  const summary = getOneLineSummary(firstTimeBlock);
+  const summary = getOneLineSummary(timeBlock);
   const timestamp = createTimestamp(
-    getMinutesSinceMidnight(firstTimeBlock.startTime),
-    firstTimeBlock.durationMinutes,
+    getMinutesSinceMidnight(timeBlock.startTime),
+    timeBlock.durationMinutes,
     settings.timestampFormat,
     emDash,
   );
 
-  new Notification(`Task started: ${summary}
-${timestamp}`);
+  return `${summary}\n${timestamp}`;
+}
+
+/**
+ * Fires one notification per newly-started task, not just the first —
+ * several tasks can legitimately start on the same tick (e.g. a few all
+ * scheduled for the same time), and silently dropping all but one of
+ * them would mean some tasks just never notify at all.
+ */
+export function notifyAboutStartedTasks(
+  timeBlocks: WithDuration<TimeBlock>[],
+  settings: DayPlannerSettings,
+) {
+  if (typeof Notification === "undefined") {
+    return;
+  }
+
+  timeBlocks.forEach((timeBlock) => {
+    new Notification(
+      `Task started: ${buildTaskNotificationBody(timeBlock, settings)}`,
+    );
+  });
 }
 
 const unitToken: Record<ReminderOffset["unit"], string> = {
@@ -57,15 +72,8 @@ export function notifyAboutDueReminders(
   }
 
   dueReminders.forEach(({ task, offset }) => {
-    const summary = getOneLineSummary(task);
-    const timestamp = createTimestamp(
-      getMinutesSinceMidnight(task.startTime),
-      task.durationMinutes,
-      settings.timestampFormat,
-      emDash,
+    new Notification(
+      `Reminder (${formatOffsetLabel(offset)}): ${buildTaskNotificationBody(task, settings)}`,
     );
-
-    new Notification(`Reminder (${formatOffsetLabel(offset)}): ${summary}
-${timestamp}`);
   });
 }

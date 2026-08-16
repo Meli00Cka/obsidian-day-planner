@@ -86,6 +86,35 @@ export function parseReminderOffsets(text: string): ParsedReminders {
 }
 
 /**
+ * Display-only: removes a reminder offset cluster (`-5m`, `O-5m+1h`, ...)
+ * from a task's text, so it doesn't linger as clutter once its value has
+ * already been read. Meant to run *before* stripping the time range
+ * itself — like `parseReminderOffsets`, it locates the cluster by where
+ * the time range ends, so the time range needs to still be there to find
+ * it relative to.
+ */
+export function stripReminderOffsetCluster(text: string) {
+  const timeRangeMatch = timeRangeRegExp.exec(text);
+
+  if (!timeRangeMatch) {
+    return text;
+  }
+
+  const afterTimeRangeIndex = timeRangeMatch.index + timeRangeMatch[0].length;
+  const afterTimeRange = text.slice(afterTimeRangeIndex);
+  const clusterMatch = reminderOffsetClusterRegExp.exec(afterTimeRange);
+
+  if (!clusterMatch) {
+    return text;
+  }
+
+  return (
+    text.slice(0, afterTimeRangeIndex) +
+    text.slice(afterTimeRangeIndex + clusterMatch[0].length)
+  );
+}
+
+/**
  * The absolute moments each offset points to, relative to a task's own
  * start time — e.g. a "-5m" offset on a task starting at 15:00 becomes
  * 14:55 the same day.

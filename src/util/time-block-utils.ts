@@ -9,7 +9,6 @@ import {
   obsidianBlockIdRegExp,
   shortScheduledPropRegExp,
   startPropRegExp,
-  timeRangeAtStartOfLineRegExp,
   timeRangeRegExp,
   timeRangeWithOptionalAlarmRegExp,
 } from "../regexp";
@@ -49,6 +48,7 @@ import {
   setStartDatePropInText,
   updateScheduledPropInText,
 } from "./props";
+import { stripReminderOffsetCluster } from "./reminder-offsets";
 
 export function getEndMinutes(timeBlock: {
   startTime: Moment;
@@ -338,7 +338,12 @@ export function getOneLineSummary(timeBlock: TimeBlock) {
     return timeBlock.summary;
   }
 
-  return removeTimeRangeFromStartOfLine(timeBlock.text);
+  return pipe(
+    getFirstLine(timeBlock.text),
+    stripReminderOffsetCluster,
+    removeTimeRangeAndAlarm,
+    removeScheduledAndStartMarkers,
+  );
 }
 
 export function truncateToRange<T extends WithDuration<TimeBlock>>(
@@ -373,10 +378,6 @@ export function truncateToRange<T extends WithDuration<TimeBlock>>(
   }
 
   return truncatedBase;
-}
-
-export function removeTimeRangeFromStartOfLine(text: string) {
-  return text.replace(timeRangeAtStartOfLineRegExp, "");
 }
 
 export function removeTimeRange(text: string) {
